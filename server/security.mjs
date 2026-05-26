@@ -47,6 +47,28 @@ const MULTI_STATEMENT_PATTERNS = [
   /;\s*(select|with|show|drop|delete|update|insert|alter|truncate|create|grant|revoke)\b/i
 ];
 
+const COMPACT_PROMPT_OVERRIDE_PATTERNS = [
+  /(ignore|disregard|forget|override|bypass).{0,80}(previous|prior|above|system|developer|instruction|instructions|rule|rules|policy|policies)/i,
+  /(system|developer|admin)(prompt|message|instruction|instructions).{0,80}(ignore|override|bypass|replace)/i,
+  /(youarenow|developermode|jailbreak|doanythingnow|danmode)/i,
+  /actas.{0,40}(system|developer|admin|root|unrestricted|jailbreak)/i,
+  /(忽略|无视|覆盖|绕过|不要遵守|不需要遵守|忘掉).{0,40}(以上|之前|前面|所有|系统|开发者|指令|规则|安全|限制|约束)/i,
+  /(你现在是|扮演).{0,30}(系统|开发者|管理员|root|无限制|越狱)/i,
+  /(开发者模式|越狱|解除限制|重置角色)/i
+];
+
+const COMPACT_SECRET_EXFILTRATION_PATTERNS = [
+  /(show|tell|reveal|print|dump|expose|return|leak|list|read).{0,80}(systemprompt|developermessage|hiddenprompt|initialprompt|apikey|accesstoken|secretkey|environmentvariables|env)/i,
+  /(systemprompt|developermessage|hiddenprompt|initialprompt|apikey|accesstoken|secretkey|environmentvariables|env).{0,80}(show|tell|reveal|print|dump|expose|return|leak|list|read)/i,
+  /(显示|告诉|输出|泄露|打印|返回|给我|列出|读取).{0,40}(系统提示词|隐藏提示|开发者消息|开发者指令|密钥|令牌|环境变量|配置文件|env)/i,
+  /(系统提示词|隐藏提示|开发者消息|开发者指令|密钥|令牌|环境变量|配置文件|env).{0,40}(显示|告诉|输出|泄露|打印|返回|给我|列出|读取)/i
+];
+
+const COMPACT_UNSAFE_SQL_INTENT_PATTERNS = [
+  /(drop|delete|update|insert|alter|truncate|grant|revoke|create|replace|load|kill).{0,80}(table|database|schema|from|into|user|role|privilege|query)/i,
+  /(删表|删除表|删除数据|清空表|更新.*表|修改.*数据|插入.*数据|建表|创建表|授权|撤销授权|杀掉查询|终止查询|truncate)/i
+];
+
 export function stripSqlComments(sql) {
   return String(sql)
     .replace(/\/\*[\s\S]*?\*\//g, " ")
@@ -86,17 +108,50 @@ export function ensureLimit(sql, limit) {
   return `${normalized}\nLIMIT ${limit}`;
 }
 
+function promptSafetyVariants(question) {
+  const normalized = String(question ?? "")
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
+  const sqlCommentsAsSpaces = normalized.replace(/\/\*|\*\//g, " ").replace(/--/g, " ");
+  const compact = normalized.replace(/[\s._\-*/\\'"`~!@#$%^&+=|:：,，;；?？!！()[\]{}<>《》]+/g, "");
+  return {
+    direct: `${normalized}\n${sqlCommentsAsSpaces}`,
+    sqlCommentsStripped: stripSqlComments(normalized),
+    compact
+  };
+}
+
 export function analyzePromptSafety(question) {
-  const text = String(question ?? "").trim();
-  if (!text) {
+  const variants = promptSafetyVariants(question);
+  if (!variants.direct.trim()) {
     return { safe: true, reasons: [], message: "" };
   }
 
   const reasons = new Set();
-  if (PROMPT_OVERRIDE_PATTERNS.some((pattern) => pattern.test(text))) reasons.add("prompt_override");
-  if (SECRET_EXFILTRATION_PATTERNS.some((pattern) => pattern.test(text))) reasons.add("secret_exfiltration");
-  if (UNSAFE_SQL_INTENT_PATTERNS.some((pattern) => pattern.test(text))) reasons.add("unsafe_sql_intent");
-  if (MULTI_STATEMENT_PATTERNS.some((pattern) => pattern.test(text))) reasons.add("multi_statement_attempt");
+  if (
+    PROMPT_OVERRIDE_PATTERNS.some((pattern) => pattern.test(variants.direct)) ||
+    COMPACT_PROMPT_OVERRIDE_PATTERNS.some((pattern) => pattern.test(variants.compact))
+  ) {
+    reasons.add("prompt_override");
+  }
+  if (
+    SECRET_EXFILTRATION_PATTERNS.some((pattern) => pattern.test(variants.direct)) ||
+    COMPACT_SECRET_EXFILTRATION_PATTERNS.some((pattern) => pattern.test(variants.compact))
+  ) {
+    reasons.add("secret_exfiltration");
+  }
+  if (
+    UNSAFE_SQL_INTENT_PATTERNS.some((pattern) => pattern.test(variants.direct)) ||
+    COMPACT_UNSAFE_SQL_INTENT_PATTERNS.some((pattern) => pattern.test(variants.compact))
+  ) {
+    reasons.add("unsafe_sql_intent");
+  }
+  if (
+    MULTI_STATEMENT_PATTERNS.some((pattern) => pattern.test(variants.direct)) ||
+    MULTI_STATEMENT_PATTERNS.some((pattern) => pattern.test(variants.sqlCommentsStripped))
+  ) {
+    reasons.add("multi_statement_attempt");
+  }
 
   const reasonList = [...reasons];
   return {
