@@ -282,7 +282,7 @@ function App() {
         </div>
         <nav className="history-list">
           {audits.map((item) => (
-            <button key={item.id} className="history-item" onClick={() => void submitQuestion(normalizeBusinessQuestion(item.question))}>
+            <button key={`${item.id}-${item.created_at}`} className="history-item" onClick={() => void submitQuestion(normalizeBusinessQuestion(item.question))}>
               <span className={`status-dot ${item.status}`} />
               <span>{normalizeBusinessQuestion(item.question)}</span>
             </button>

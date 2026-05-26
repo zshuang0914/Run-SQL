@@ -422,6 +422,22 @@ async function recordAudit(item) {
   return row.id;
 }
 
+async function initializeAuditId() {
+  try {
+    const lines = (await fs.readFile(auditPath, "utf8")).trim().split("\n").filter(Boolean);
+    auditId = lines.reduce((maxId, line) => {
+      try {
+        const item = JSON.parse(line);
+        return Math.max(maxId, Number(item.id) || 0);
+      } catch {
+        return maxId;
+      }
+    }, 0);
+  } catch {
+    auditId = 0;
+  }
+}
+
 async function listAudits(limit = 30) {
   try {
     const lines = (await fs.readFile(auditPath, "utf8")).trim().split("\n").filter(Boolean);
@@ -563,6 +579,7 @@ app.post("/api/query/stream", async (req, res) => {
   res.end();
 });
 
+await initializeAuditId();
 await loadCatalog(false).catch(() => undefined);
 
 app.listen(port, "127.0.0.1", () => {
