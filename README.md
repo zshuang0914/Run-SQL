@@ -2,7 +2,10 @@
 
 Enterprise-style local NL2SQL workbench for StarRocks. It combines schema retrieval, a single governed SQL execution tool, SQL safety checks, audit logging, and a React analytics UI.
 
-The query planner now includes an ambiguity guard: if a request is missing a concrete metric, time range, or comparison dimension, the app asks a clarification question before generating SQL.
+The query planner includes two pre-generation guards:
+
+- Ambiguity guard: if a request is missing a concrete metric, time range, or comparison dimension, the app asks a clarification question before generating SQL.
+- Prompt-safety guard: instruction override, hidden-prompt/secret exfiltration, multi-statement, and mutating-SQL attempts are blocked before any LLM call or SQL generation.
 
 ## Architecture
 

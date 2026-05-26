@@ -63,7 +63,7 @@ type ChartSpec = {
 };
 
 type QueryResponse = {
-  intent?: "chat" | "clarify" | "data";
+  intent?: "chat" | "clarify" | "blocked" | "data";
   question: string;
   sql: string;
   explanation: string;
@@ -618,7 +618,7 @@ function StatusLine({ label, value, ok }: { label: string; value: string; ok: bo
 }
 
 function buildAnswerText(response: QueryResponse) {
-  if (response.intent === "chat" || response.intent === "clarify") return response.explanation;
+  if (response.intent === "chat" || response.intent === "clarify" || response.intent === "blocked") return response.explanation;
   if (response.result) {
     return response.result.row_count > 0
       ? `已生成并执行 SQL，返回 ${response.result.row_count} 行。你可以查看图表、表格、SQL 和召回上下文。`
