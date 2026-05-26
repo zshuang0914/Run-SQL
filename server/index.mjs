@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import express from "express";
 import mysql from "mysql2/promise";
 import "dotenv/config";
@@ -8,7 +9,7 @@ import { classifyUserIntentFallback } from "./intent.mjs";
 import { createPlanner } from "./planner.mjs";
 import { analyzePromptSafety, ensureLimit, validateReadOnlySql } from "./security.mjs";
 
-const app = express();
+export const app = express();
 const port = Number(process.env.API_PORT ?? 8000);
 const dataDir = process.env.NL2SQL_DATA_DIR ?? path.join(process.cwd(), "server", "data");
 const catalogPath = path.join(dataDir, "catalog.json");
@@ -64,6 +65,10 @@ let auditId = 0;
 const planner = createPlanner({ getCatalog: () => catalog, tableDocument });
 
 app.use(express.json({ limit: "1mb" }));
+
+export function setCatalogForTests(nextCatalog) {
+  catalog = nextCatalog;
+}
 
 function dbConfig(database = process.env.STARROCKS_DATABASE ?? "sr") {
   const config = {
@@ -496,9 +501,9 @@ app.get("/api/audits", async (req, res) => {
   res.json({ items: await listAudits(Number(req.query.limit ?? 30)) });
 });
 
-app.post("/api/query", async (req, res) => {
-  const question = String(req.body.question ?? "").trim();
-  if (question.length < 2) return res.status(400).json({ detail: "question 太短" });
+export async function handleQuery(body = {}) {
+  const question = String(body.question ?? "").trim();
+  if (question.length < 2) return { status: 400, body: { detail: "question 太短" } };
   const plan = await planUserRequest(question);
   if (plan.action === "chat" || plan.action === "clarify" || plan.action === "blocked") {
     const explanation =
@@ -518,19 +523,22 @@ app.post("/api/query", async (req, res) => {
         safety_reasons: plan.safety?.reasons ?? []
       }
     });
-    return res.json({
-      intent: plan.action,
-      question,
-      sql: "",
-      explanation,
-      clarification_options: plan.suggestions ?? [],
-      context: { tables: [], terms: [], memories: [], confidence: 0 },
-      result: null,
-      chart: { type: "none", x: null, y: null, title: "" },
-      audit_id,
-      warnings,
-      created_at: new Date().toISOString()
-    });
+    return {
+      status: 200,
+      body: {
+        intent: plan.action,
+        question,
+        sql: "",
+        explanation,
+        clarification_options: plan.suggestions ?? [],
+        context: { tables: [], terms: [], memories: [], confidence: 0 },
+        result: null,
+        chart: { type: "none", x: null, y: null, title: "" },
+        audit_id,
+        warnings,
+        created_at: new Date().toISOString()
+      }
+    };
   }
   if (!catalog.tables.length) {
     try {
@@ -539,7 +547,7 @@ app.post("/api/query", async (req, res) => {
       // The fallback SQL can still guide setup if DB is unavailable.
     }
   }
-  const context = retrieve(question, Number(req.body.top_k_tables ?? 6), Number(req.body.top_k_columns ?? 24));
+  const context = retrieve(question, Number(body.top_k_tables ?? 6), Number(body.top_k_columns ?? 24));
   const warnings = [];
   let sql = "";
   let explanation = "";
@@ -554,7 +562,7 @@ app.post("/api/query", async (req, res) => {
     if (!validation.ok) {
       status = "blocked";
       warnings.push(validation.reason);
-    } else if (req.body.execute !== false) {
+    } else if (body.execute !== false) {
       result = await executeSql(sql);
       status = "success";
     }
@@ -570,36 +578,45 @@ app.post("/api/query", async (req, res) => {
     elapsed_ms: result?.elapsed_ms ?? 0,
     payload: { warnings, context_confidence: context.confidence }
   });
-  res.json({
-    intent: "data",
-    question,
-    sql,
-    explanation,
-    context,
-    result,
-    chart: inferChart(result, question),
-    audit_id,
-    warnings,
-    created_at: new Date().toISOString()
-  });
+  return {
+    status: 200,
+    body: {
+      intent: "data",
+      question,
+      sql,
+      explanation,
+      context,
+      result,
+      chart: inferChart(result, question),
+      audit_id,
+      warnings,
+      created_at: new Date().toISOString()
+    }
+  };
+}
+
+app.post("/api/query", async (req, res) => {
+  const response = await handleQuery(req.body);
+  res.status(response.status).json(response.body);
 });
 
 app.post("/api/query/stream", async (req, res) => {
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.write(`event: phase\ndata: ${JSON.stringify({ name: "retrieve", message: "正在召回相关 schema" })}\n\n`);
-  const response = await fetch(`http://127.0.0.1:${port}/api/query`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req.body)
-  });
-  res.write(`event: result\ndata: ${JSON.stringify(await response.json())}\n\n`);
+  const response = await handleQuery(req.body);
+  res.write(`event: result\ndata: ${JSON.stringify(response.body)}\n\n`);
   res.write(`event: done\ndata: {"ok":true}\n\n`);
   res.end();
 });
 
-await initializeAuditId();
-await loadCatalog(false).catch(() => undefined);
+export async function startServer() {
+  await initializeAuditId();
+  await loadCatalog(false).catch(() => undefined);
+  return app.listen(port, "127.0.0.1", () => {
+    console.log(`Run SQL API listening on http://127.0.0.1:${port}`);
+  });
+}
 
-app.listen(port, "127.0.0.1", () => {
-  console.log(`Run SQL API listening on http://127.0.0.1:${port}`);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await startServer();
+}

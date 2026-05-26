@@ -7,6 +7,8 @@ The query planner includes two pre-generation guards:
 - Ambiguity guard: if a request is missing a concrete metric, time range, or comparison dimension, the app asks a clarification question before generating SQL.
 - Prompt-safety guard: instruction override, hidden-prompt/secret exfiltration, multi-statement, and mutating-SQL attempts are blocked before any LLM call or SQL generation.
 
+后端通过进程内 handler 暴露 `/api/query` 契约，测试可以在不绑定 localhost、不连接 StarRocks 的情况下验证 blocked、clarify 和 planned-data 响应。
+
 ## Architecture
 
 - Backend: Node.js + Express + mysql2, OpenAI-compatible LLM client, local schema index, JSONL audit store.
