@@ -1,0 +1,46 @@
+# Run SQL NL2SQL Platform
+
+Enterprise-style local NL2SQL workbench for StarRocks. It combines schema retrieval, a single governed SQL execution tool, SQL safety checks, audit logging, and a React analytics UI.
+
+The query planner now includes an ambiguity guard: if a request is missing a concrete metric, time range, or comparison dimension, the app asks a clarification question before generating SQL.
+
+## Architecture
+
+- Backend: Node.js + Express + mysql2, OpenAI-compatible LLM client, local schema index, JSONL audit store.
+- Frontend: Vite + React + Recharts + Lucide icons.
+- Database target: StarRocks/MySQL protocol on `localhost:9030`.
+- Design principle: context-first retrieval plus one read-only `run_sql` tool, inspired by Vanna's streaming table/chart workflow and Vercel d0's simpler tool surface.
+
+## Quick Start
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The Vite dev server proxies API requests to the NL2SQL API on http://localhost:8000.
+
+## LLM Configuration
+
+The backend supports Qwen/DashScope or any OpenAI-compatible chat completion endpoint.
+
+```bash
+DASHSCOPE_API_KEY=your-dashscope-key
+OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+OPENAI_MODEL=qwen3.6-plus
+```
+
+You can also use `QWEN_API_KEY`, `QWEN_MODEL`, and `QWEN_BASE_URL`; or keep the `OPENAI_*` names for any compatible provider. If no API key is configured, the app still runs and returns a guarded fallback SQL proposal for smoke testing.
+
+## StarRocks Configuration
+
+```bash
+STARROCKS_HOST=localhost
+STARROCKS_PORT=9030
+STARROCKS_USER=root
+STARROCKS_PASSWORD=change-me
+STARROCKS_DATABASE=
+```
+
+Use `POST /api/catalog/refresh` or the UI refresh button after schema changes.
