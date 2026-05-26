@@ -333,6 +333,9 @@ async function planUserRequest(question) {
 }
 
 async function generateSql(question, context) {
+  const semanticPlan = planner.planSemanticSql(question);
+  if (semanticPlan) return semanticPlan;
+
   const llm = llmConfig();
   if (!llm.apiKey) return fallbackSql(question, context);
   const content = await callChatCompletion(
@@ -347,36 +350,11 @@ async function generateSql(question, context) {
     { json: true, temperature: 0.1 }
   );
   const parsed = parseJsonObject(content || "{}");
-  return reconcileGeneratedSql(question, {
+  return {
     sql: String(parsed.sql ?? "").trim(),
     explanation: String(parsed.explanation ?? "").trim(),
     warnings: Array.isArray(parsed.warnings) ? parsed.warnings.map(String) : []
-  });
-}
-
-function reconcileGeneratedSql(question, generated) {
-  const semanticPlan = planner.planSemanticSql(question);
-  if (!semanticPlan) return generated;
-
-  const loweredSql = generated.sql.toLowerCase();
-  const semanticSql = semanticPlan.sql.toLowerCase();
-  const usesRelativeRuntimeDate = /\bcurrent_date\b|\bcurrent_timestamp\b|\bnow\s*\(/i.test(generated.sql);
-  const missesDailyOrderTable = !loweredSql.includes("dws_order_daily");
-  const missesDateWindow = !semanticSql
-    .match(/date_sub\('([^']+)', interval (\d+) day\) and '([^']+)'/)?.slice(1)
-    .every((part) => loweredSql.includes(part.toLowerCase()));
-  const usesKnownBadWideFields = /lifetime_orders|amount_30d|dwb_user_wide/i.test(generated.sql);
-
-  if (usesRelativeRuntimeDate || missesDailyOrderTable || missesDateWindow || usesKnownBadWideFields) {
-    return {
-      ...semanticPlan,
-      warnings: [
-        ...generated.warnings,
-        "LLM 生成的 SQL 未完全满足显式日期/日趋势约束，已由语义校验器修正。"
-      ]
-    };
-  }
-  return generated;
+  };
 }
 
 function fallbackSql(question, context) {

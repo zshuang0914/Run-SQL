@@ -9,6 +9,8 @@ The query planner includes two pre-generation guards:
 
 生成 SQL 在到达 StarRocks 前还会经过两道确定性执行闸门：read-only SQL guard 拦截写入、变更和多语句提交；schema-aware catalog guard 拦截 loaded catalog 中不存在的表或字段引用。如果 catalog 为空，schema guard 会跳过阻断，确保初始化和 `SHOW DATABASES` smoke check 仍可执行。
 
+内置 semantic planner 会优先接管高频关键口径，避免 LLM 在明确的业务问题上漂移到空宽表或错误字段。例如最近 N 天每日 GMV 趋势会固定使用订单日汇总表、显式日期窗口和金额字段；品类 GMV 排名会优先使用有数据的品类订单汇总表，并在用户给出最近 N 天时保留同样的日期窗口。
+
 后端通过进程内 handler 暴露 `/api/query` 契约，测试可以在不绑定 localhost、不连接 StarRocks 的情况下验证 blocked、clarify 和 planned-data 响应。
 
 审计日志现在还能通过 `/api/observability` 聚合为轻量可观测性摘要，包含最近请求的 blocked/clarify/error/success 比率、prompt-safety reason 分布、clarification reason 分布和最近被拦截/澄清的问题样本。每个 `/api/query` 响应也会返回 `diagnostics`，便于测试和前端区分安全拦截、澄清原因与 schema 召回置信度。

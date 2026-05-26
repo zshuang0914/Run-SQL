@@ -7,10 +7,10 @@ import {
   Copy,
   Database,
   Loader2,
+  MessageSquare,
   MessageSquarePlus,
   PanelLeft,
   RefreshCw,
-  Search,
   SendHorizontal,
   ShieldCheck,
   Sparkles,
@@ -112,26 +112,138 @@ type ChatMessage =
   | { id: string; role: "user"; content: string; createdAt: string }
   | { id: string; role: "assistant"; content: string; createdAt: string; response?: QueryResponse; pending?: boolean };
 
+type Conversation = {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+};
+
+const conversationsStorageKey = "run-sql.conversations.v1";
+const activeConversationStorageKey = "run-sql.activeConversationId.v1";
+const defaultWelcome = "把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。";
 const starters = ["各品类 GMV 排名", "最近 30 天每天订单金额趋势", "各渠道新增用户数分布", "复购率最高的用户群"];
 const colors = ["#2563eb", "#0891b2", "#16a34a", "#ca8a04", "#dc2626", "#7c3aed"];
+
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function createAssistantMessage(content: string): ChatMessage {
+  return {
+    id: makeId(),
+    role: "assistant",
+    content,
+    createdAt: new Date().toISOString()
+  };
+}
+
+function createConversation(title = "新会话", welcome = defaultWelcome): Conversation {
+  const now = new Date().toISOString();
+  return {
+    id: makeId(),
+    title,
+    updatedAt: now,
+    messages: [{ ...createAssistantMessage(welcome), createdAt: now }]
+  };
+}
+
+function loadConversations(): Conversation[] {
+  if (typeof localStorage === "undefined") return [createConversation()];
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(conversationsStorageKey) ?? "[]");
+    if (!Array.isArray(parsed)) return [createConversation()];
+    const conversations = parsed
+      .map(normalizeStoredConversation)
+      .filter((conversation): conversation is Conversation => Boolean(conversation))
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    return conversations.length ? conversations : [createConversation()];
+  } catch {
+    return [createConversation()];
+  }
+}
+
+function normalizeStoredConversation(value: unknown): Conversation | null {
+  if (!value || typeof value !== "object") return null;
+  const item = value as Partial<Conversation>;
+  if (!item.id || !item.title || !Array.isArray(item.messages)) return null;
+  const messages = item.messages
+    .filter((message): message is ChatMessage => Boolean(message) && typeof message === "object")
+    .map((message) => ("pending" in message ? { ...message, pending: false } : message));
+  if (!messages.length) messages.push(createAssistantMessage(defaultWelcome));
+  return {
+    id: String(item.id),
+    title: String(item.title),
+    updatedAt: item.updatedAt ? String(item.updatedAt) : new Date().toISOString(),
+    messages
+  };
+}
+
+function loadActiveConversationId() {
+  if (typeof localStorage === "undefined") return "";
+  return localStorage.getItem(activeConversationStorageKey) ?? "";
+}
+
+function persistConversations(conversations: Conversation[]) {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(conversationsStorageKey, JSON.stringify(conversations.slice(0, 30)));
+}
+
+function updateConversation(
+  conversations: Conversation[],
+  conversationId: string,
+  updater: (conversation: Conversation) => Conversation
+) {
+  return conversations
+    .map((conversation) => (conversation.id === conversationId ? updater(conversation) : conversation))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+}
+
+function conversationHasUserMessages(conversation: Conversation) {
+  return conversation.messages.some((message) => message.role === "user");
+}
+
+function buildConversationTitle(question: string) {
+  const normalized = normalizeBusinessQuestion(question);
+  return normalized.length > 22 ? `${normalized.slice(0, 22)}...` : normalized;
+}
+
+function conversationPreview(conversation: Conversation) {
+  const latest = [...conversation.messages].reverse().find((message) => !("pending" in message && message.pending));
+  if (!latest || latest.role === "assistant") return "等待数据问题";
+  const preview = normalizeBusinessQuestion(latest.content);
+  return preview.length > 28 ? `${preview.slice(0, 28)}...` : preview;
+}
+
+function formatConversationTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(date);
+}
+
+function isHealthyAuditStatus(status = "") {
+  return ["success", "planned", "chat", "clarify"].includes(status);
+}
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [input, setInput] = React.useState("");
   const [health, setHealth] = React.useState<Health | null>(null);
   const [audits, setAudits] = React.useState<AuditItem[]>([]);
-  const [messages, setMessages] = React.useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content: "把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。",
-      createdAt: new Date().toISOString()
-    }
-  ]);
+  const [conversations, setConversations] = React.useState<Conversation[]>(loadConversations);
+  const [currentConversationId, setCurrentConversationId] = React.useState(loadActiveConversationId);
   const [isRunning, setIsRunning] = React.useState(false);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const currentConversation =
+    conversations.find((conversation) => conversation.id === currentConversationId) ?? conversations[0];
+  const messages = React.useMemo(() => currentConversation?.messages ?? [], [currentConversation]);
 
   const loadStatus = React.useCallback(async () => {
     const [healthRes, auditRes] = await Promise.all([fetch("/api/health"), fetch("/api/audits")]);
@@ -144,21 +256,40 @@ function App() {
   }, [loadStatus]);
 
   React.useEffect(() => {
+    const hasCurrentConversation = conversations.some((conversation) => conversation.id === currentConversationId);
+    if ((!currentConversationId || !hasCurrentConversation) && conversations.length) {
+      setCurrentConversationId(conversations[0].id);
+    }
+  }, [conversations, currentConversationId]);
+
+  React.useEffect(() => {
+    persistConversations(conversations);
+  }, [conversations]);
+
+  React.useEffect(() => {
+    if (currentConversationId && typeof localStorage !== "undefined") {
+      localStorage.setItem(activeConversationStorageKey, currentConversationId);
+    }
+  }, [currentConversationId]);
+
+  React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   async function submitQuestion(nextQuestion = input.trim()) {
     const question = nextQuestion.trim();
     if (!question || isRunning) return;
+    const activeConversationId = currentConversation?.id;
+    if (!activeConversationId) return;
     setInput("");
     setIsRunning(true);
     const userMessage: ChatMessage = {
-      id: crypto.randomUUID(),
+      id: makeId(),
       role: "user",
       content: question,
       createdAt: new Date().toISOString()
     };
-    const pendingId = crypto.randomUUID();
+    const pendingId = makeId();
     const pendingMessage: ChatMessage = {
       id: pendingId,
       role: "assistant",
@@ -166,7 +297,14 @@ function App() {
       createdAt: new Date().toISOString(),
       pending: true
     };
-    setMessages((items) => [...items, userMessage, pendingMessage]);
+    setConversations((items) =>
+      updateConversation(items, activeConversationId, (conversation) => ({
+        ...conversation,
+        title: conversationHasUserMessages(conversation) ? conversation.title : buildConversationTitle(question),
+        updatedAt: new Date().toISOString(),
+        messages: [...conversation.messages, userMessage, pendingMessage]
+      }))
+    );
     try {
       const res = await fetch("/api/query", {
         method: "POST",
@@ -175,33 +313,41 @@ function App() {
       });
       if (!res.ok) throw new Error(await res.text());
       const payload = (await res.json()) as QueryResponse;
-      setMessages((items) =>
-        items.map((message) =>
-          message.id === pendingId
-            ? {
-                id: pendingId,
-                role: "assistant",
-                content: buildAnswerText(payload),
-                createdAt: new Date().toISOString(),
-                response: payload
-              }
-            : message
-        )
+      setConversations((items) =>
+        updateConversation(items, activeConversationId, (conversation) => ({
+          ...conversation,
+          updatedAt: new Date().toISOString(),
+          messages: conversation.messages.map((message) =>
+            message.id === pendingId
+              ? {
+                  id: pendingId,
+                  role: "assistant",
+                  content: buildAnswerText(payload),
+                  createdAt: new Date().toISOString(),
+                  response: payload
+                }
+              : message
+          )
+        }))
       );
       await loadStatus();
     } catch (error) {
-      setMessages((items) =>
-        items.map((message) =>
-          message.id === pendingId
-            ? {
-                id: pendingId,
-                role: "assistant",
-                content: error instanceof Error ? error.message : "查询失败",
-                createdAt: new Date().toISOString(),
-                response: undefined
-              }
-            : message
-        )
+      setConversations((items) =>
+        updateConversation(items, activeConversationId, (conversation) => ({
+          ...conversation,
+          updatedAt: new Date().toISOString(),
+          messages: conversation.messages.map((message) =>
+            message.id === pendingId
+              ? {
+                  id: pendingId,
+                  role: "assistant",
+                  content: error instanceof Error ? error.message : "查询失败",
+                  createdAt: new Date().toISOString(),
+                  response: undefined
+                }
+              : message
+          )
+        }))
       );
     } finally {
       setIsRunning(false);
@@ -220,14 +366,9 @@ function App() {
   }
 
   function startNewChat() {
-    setMessages([
-      {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: "新的数据对话已开始。问一个业务问题，我会给出 SQL、结果和可视化。",
-        createdAt: new Date().toISOString()
-      }
-    ]);
+    const conversation = createConversation("新会话", "新的数据对话已开始。问一个业务问题，我会给出 SQL、结果和可视化。");
+    setConversations((items) => [conversation, ...items]);
+    setCurrentConversationId(conversation.id);
     setInput("");
     inputRef.current?.focus();
   }
@@ -243,21 +384,29 @@ function App() {
 
   function addLocalAssistantMessage(userContent: string, assistantContent: string) {
     const now = new Date().toISOString();
-    setMessages((items) => [
-      ...items,
-      {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: userContent,
-        createdAt: now
-      },
-      {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: assistantContent,
-        createdAt: now
-      }
-    ]);
+    const activeConversationId = currentConversation?.id;
+    if (!activeConversationId) return;
+    setConversations((items) =>
+      updateConversation(items, activeConversationId, (conversation) => ({
+        ...conversation,
+        updatedAt: now,
+        messages: [
+          ...conversation.messages,
+          {
+            id: makeId(),
+            role: "user",
+            content: userContent,
+            createdAt: now
+          },
+          {
+            id: makeId(),
+            role: "assistant",
+            content: assistantContent,
+            createdAt: now
+          }
+        ]
+      }))
+    );
   }
 
   return (
@@ -269,7 +418,7 @@ function App() {
           </button>
           <button className="new-chat" onClick={startNewChat}>
             <MessageSquarePlus size={16} />
-            New chat
+            新会话
           </button>
         </div>
 
@@ -281,24 +430,32 @@ function App() {
           <StatusLine label="API" value={health?.api ?? "checking"} ok={health?.api === "ok"} />
           <StatusLine label="DB" value={health?.starrocks ?? "checking"} ok={health?.starrocks === "ok"} />
           <StatusLine label="Catalog" value={`${health?.catalog_tables ?? 0} tables`} ok={(health?.catalog_tables ?? 0) > 0} />
+          <StatusLine label="Last run" value={audits[0]?.status ?? "idle"} ok={isHealthyAuditStatus(audits[0]?.status)} />
           <button className="refresh-button" onClick={refreshCatalog} disabled={isRefreshing}>
             {isRefreshing ? <Loader2 className="spin" size={15} /> : <RefreshCw size={15} />}
             Refresh schema
           </button>
         </div>
 
-        <div className="history-search">
-          <Search size={15} />
-          <span>Recent questions</span>
+        <div className="conversation-section-title">
+          <MessageSquare size={15} />
+          <span>会话</span>
         </div>
-        <nav className="history-list">
-          {audits.map((item) => (
-            <button key={`${item.id}-${item.created_at}`} className="history-item" onClick={() => void submitQuestion(normalizeBusinessQuestion(item.question))}>
-              <span className={`status-dot ${item.status}`} />
-              <span>{normalizeBusinessQuestion(item.question)}</span>
+        <nav className="conversation-list" aria-label="Conversations">
+          {conversations.map((conversation) => (
+            <button
+              key={conversation.id}
+              className={`conversation-item ${conversation.id === currentConversation?.id ? "active" : ""}`}
+              onClick={() => setCurrentConversationId(conversation.id)}
+            >
+              <span className="conversation-title">{conversation.title}</span>
+              <span className="conversation-meta">
+                <span>{conversationPreview(conversation)}</span>
+                <time>{formatConversationTime(conversation.updatedAt)}</time>
+              </span>
             </button>
           ))}
-          {audits.length === 0 && <p className="muted">No history yet.</p>}
+          {conversations.length === 0 && <p className="muted">还没有会话。</p>}
         </nav>
       </aside>
 

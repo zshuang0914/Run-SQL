@@ -5,10 +5,15 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       const plan = chooseDailyMetricPlan(question, intent);
       if (plan) return plan;
     }
+    if (intent.kind === "category_metric_ranking") {
+      const plan = chooseCategoryMetricRankingPlan(question, intent);
+      if (plan) return plan;
+    }
     return null;
   }
 
   function scoreTableForIntent(table, question, intent) {
+    if (intent.kind === "category_metric_ranking") return scoreCategoryMetricTable(table, question);
     if (intent.kind !== "daily_metric") return 0;
     const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
     const doc = tableDocument(table).toLowerCase();
@@ -30,10 +35,20 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
   }
 
   function classifyIntent(question) {
-    const dayMatch = question.match(/最近\s*(\d+)\s*天/);
+    const dayMatch = question.match(/(?:最近|近|过去)\s*(\d+)\s*天/i);
     const days = dayMatch ? Number(dayMatch[1]) : /近\s*30\s*天|30d/i.test(question) ? 30 : null;
     const isDaily = /每天|每日|按天|日趋势|趋势|daily/i.test(question);
     const wantsOrderAmount = /订单金额|下单金额|成交金额|交易金额|销售额|gmv/i.test(question);
+    const wantsCategory = /品类|类目|分类|category/i.test(question);
+    const wantsRanking = /排名|排行|top\s*\d*|最高|最多/i.test(question);
+    if (wantsCategory && wantsRanking && wantsOrderAmount) {
+      return {
+        kind: "category_metric_ranking",
+        metricConcept: "order_amount",
+        days,
+        referenceDate: days ? parseReferenceDate(question) : null
+      };
+    }
     if (days && isDaily && wantsOrderAmount) {
       return {
         kind: "daily_metric",
@@ -87,20 +102,110 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     ].join("\n");
 
     return {
+      kind: "daily_metric",
       sql,
       explanation: `识别为最近 ${intent.days} 天每日订单金额趋势，优先使用日汇总表 ${best.table.schema_name}.${best.table.table_name}，日期字段 ${best.dateColumn}，指标字段 ${best.metricColumn}。`,
-      warnings: ["当前未配置 DASHSCOPE_API_KEY 或 OPENAI_API_KEY，已使用内置语义 planner 生成 SQL。"]
+      warnings: ["已使用内置语义 planner 生成 SQL，以保证关键指标口径稳定。"]
+    };
+  }
+
+  function chooseCategoryMetricRankingPlan(question, intent) {
+    const candidates = getCatalog().tables
+      .map((table) => {
+        const categoryColumn = chooseCategoryColumn(table.columns);
+        const metricColumn = chooseMetricColumn(table.columns, question);
+        const dateColumn = intent.days ? chooseDateColumn(table.columns) : null;
+        if (!categoryColumn || !metricColumn || (intent.days && !dateColumn)) return null;
+        return {
+          table,
+          categoryColumn: categoryColumn.name,
+          metricColumn,
+          dateColumn: dateColumn?.name ?? null,
+          score: scoreCategoryMetricTable(table, question) + (dateColumn?.name === "stat_date" ? 18 : 0)
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    if (!best || best.score < 20) return null;
+
+    const alias = intent.metricConcept === "order_amount" ? "gmv" : "metric";
+    const fullTable = `\`${best.table.schema_name}\`.\`${best.table.table_name}\``;
+    const whereClause =
+      intent.days && best.dateColumn
+        ? [`WHERE \`${best.dateColumn}\` BETWEEN DATE_SUB('${intent.referenceDate}', INTERVAL ${Math.max(0, intent.days - 1)} DAY) AND '${intent.referenceDate}'`]
+        : [];
+    const sql = [
+      `SELECT \`${best.categoryColumn}\`, SUM(\`${best.metricColumn}\`) AS ${alias}`,
+      `FROM ${fullTable}`,
+      ...whereClause,
+      `GROUP BY \`${best.categoryColumn}\``,
+      `ORDER BY ${alias} DESC`,
+      "LIMIT 50"
+    ].join("\n");
+    const timeWindow = intent.days && best.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${best.dateColumn}` : "";
+
+    return {
+      kind: "category_metric_ranking",
+      sql,
+      explanation: `识别为品类 GMV 排名，优先使用品类订单汇总表 ${best.table.schema_name}.${best.table.table_name}，品类字段 ${best.categoryColumn}，指标字段 ${best.metricColumn}${timeWindow}。`,
+      warnings: ["已使用内置语义 planner 生成 SQL，以保证关键指标口径稳定。"]
     };
   }
 
   return {
     classifyIntent,
+    chooseCategoryColumn,
     chooseDateColumn,
     chooseMetricColumn,
     chooseGroupColumn,
     planSemanticSql,
     scoreTableForIntent
   };
+}
+
+function scoreCategoryMetricTable(table, question) {
+  const categoryColumn = chooseCategoryColumn(table.columns);
+  const metricColumn = chooseMetricColumn(table.columns, question);
+  if (!categoryColumn || !metricColumn) return -20;
+  const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
+  const doc = tableDocumentForScore(table).toLowerCase();
+  let score = 0;
+  if (table.schema_name === "dws") score += 70;
+  if (table.schema_name === "ads") score += 48;
+  if (table.schema_name === "dwb") score -= 20;
+  if (name.includes("order_category_daily")) score += 170;
+  if (name.includes("category_analysis")) score += 120;
+  if (name.includes("product_daily")) score += 80;
+  if (name.includes("product_wide")) score -= 140;
+  if (doc.includes("订单金额") || doc.includes("order_amount")) score += 50;
+  if (doc.includes("品类") || doc.includes("category_l1")) score += 35;
+  if (metricColumn === "order_amount" || metricColumn === "actual_amount" || metricColumn === "pay_amount") score += 35;
+  if (metricColumn === "revenue_30d") score -= 60;
+  return score;
+}
+
+function tableDocumentForScore(table) {
+  return `${table.schema_name}.${table.table_name} ${table.table_comment ?? ""} ${table.columns
+    .map((column) => `${column.name} ${column.comment ?? ""}`)
+    .join(" ")}`;
+}
+
+export function chooseCategoryColumn(columns) {
+  return (
+    columns
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        let score = 0;
+        if (column.name === "category_l1") score += 60;
+        if (/category|cate|品类|类目|分类/.test(text)) score += 35;
+        if (/category_l2|category_l3/.test(column.name)) score -= 12;
+        if (/id$|_id/.test(column.name)) score -= 25;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
 }
 
 export function chooseDateColumn(columns) {
@@ -123,7 +228,7 @@ export function chooseDateColumn(columns) {
 
 export function chooseMetricColumn(columns, question) {
   const numericColumns = columns.filter((col) => /int|decimal|double|float/i.test(col.data_type));
-  const metricHints = /gmv|金额|销售|交易|支付|收入|营收/.test(question)
+  const metricHints = /gmv|金额|销售|交易|支付|收入|营收/i.test(question)
     ? ["gmv", "order_amount", "actual_amount", "pay_amount", "amount", "metric_value", "sales", "pay", "revenue", "price"]
     : ["metric_value", "amount", "count", "num", "qty"];
   return (
@@ -134,6 +239,9 @@ export function chooseMetricColumn(columns, question) {
         metricHints.forEach((hint, index) => {
           if (name.includes(hint)) score += 30 - index;
         });
+        if (/gmv|金额|销售|交易|支付|收入|营收/i.test(question) && /discount|refund|coupon|成本|优惠|退款/.test(name)) {
+          score -= 45;
+        }
         if (/rank|排名|序号/.test(`${name} ${column.comment ?? ""}`)) score -= 20;
         return { column, score };
       })

@@ -71,7 +71,7 @@ button {
 .icon-button,
 .new-chat,
 .refresh-button,
-.history-item,
+.conversation-item,
 .starter-row button,
 .artifact-tabs button,
 .followups button,
@@ -94,7 +94,7 @@ button {
 
 .icon-button:hover,
 .new-chat:hover,
-.history-item:hover,
+.conversation-item:hover,
 .starter-row button:hover,
 .followups button:hover {
   background: #ececf1;
@@ -160,7 +160,7 @@ button {
   opacity: 0.5;
 }
 
-.history-search {
+.conversation-section-title {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -172,25 +172,54 @@ button {
   text-transform: uppercase;
 }
 
-.history-list {
+.conversation-list {
   min-height: 0;
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: 6px;
 }
 
-.history-item {
-  min-height: 36px;
+.conversation-item {
+  min-height: 58px;
   justify-content: flex-start;
-  padding: 0 9px;
-  font-size: 14px;
+  align-items: stretch;
+  flex-direction: column;
+  padding: 9px 10px;
   text-align: left;
+  border-color: transparent;
 }
 
-.history-item span:last-child {
+.conversation-item.active {
+  background: #ffffff;
+  border-color: #e5e7eb;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.conversation-title {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.conversation-meta {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.conversation-meta span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

@@ -38,6 +38,19 @@ const fixtureCatalog = {
         { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
         { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
       ]
+    },
+    {
+      schema_name: "dws",
+      table_name: "dws_order_category_daily",
+      table_comment: "订单品类每日汇总",
+      columns: [
+        { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+        { name: "category_l1", data_type: "varchar", comment: "一级品类", sample_values: ["手机数码"] },
+        { name: "category_l2", data_type: "varchar", comment: "二级品类", sample_values: [] },
+        { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+        { name: "discount_amount", data_type: "decimal", comment: "优惠金额", sample_values: [] },
+        { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
+      ]
     }
   ]
 };
@@ -126,6 +139,38 @@ test("query contract plans safe data questions without executing StarRocks", asy
   assert.ok(response.body.context.tables.some((table) => table.table_name === "dws_order_daily"));
   assert.equal(response.body.diagnostics.decision, "planned");
   assert.ok(response.body.diagnostics.context_confidence > 0);
+});
+
+test("query contract plans category GMV ranking on category aggregate table", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "各品类 GMV 排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_category_daily`/);
+  assert.match(response.body.sql, /SUM\(`order_amount`\) AS gmv/);
+  assert.doesNotMatch(response.body.sql, /dwb_product_wide|revenue_30d/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+});
+
+test("query contract preserves explicit time windows for category GMV ranking", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各品类 GMV 排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_category_daily`/);
+  assert.match(response.body.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(response.body.explanation, /最近 30 天/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });
 
 test("query contract blocks LLM hallucinated columns before execution", async () => {
