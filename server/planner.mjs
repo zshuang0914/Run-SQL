@@ -255,13 +255,16 @@ function scoreMetricDimensionTable(table, question, dimension, requiresDate) {
   if (name.includes("order_daily")) score += dimension.kind === "channel" ? 150 : 60;
   if (name.includes("order_category_daily")) score += dimension.kind === "category" ? 170 : 35;
   if (name.includes("category_analysis")) score += dimension.kind === "category" ? 120 : 20;
+  if (name.includes("product_daily")) score += dimension.kind === "brand" ? 130 : 30;
+  if (name.includes("product_topn")) score += dimension.kind === "brand" ? 105 : 25;
+  if (name.includes("user_value_segment")) score += dimension.kind === "segment" ? 130 : 0;
   if (name.includes("dashboard_overview")) score += 80;
   if (name.includes("order_fact")) score += 55;
   if (name.includes("order_wide")) score += 40;
   if (name.includes("user_wide")) score -= 160;
   if (doc.includes(dimension.label) || doc.includes(dimension.kind)) score += 30;
   if (doc.includes("订单金额") || doc.includes("actual_amount") || doc.includes("order_amount")) score += 35;
-  if (metricColumn === "actual_amount" || metricColumn === "order_amount" || metricColumn === "pay_amount") score += 35;
+  if (metricColumn === "actual_amount" || metricColumn === "order_amount" || metricColumn === "pay_amount" || metricColumn === "gmv") score += 35;
   if (dateColumn?.name === "stat_date") score += 18;
   if (metricColumn === "revenue_30d") score -= 60;
   return score;
@@ -329,11 +332,20 @@ export function chooseDimensionColumn(columns, dimension) {
       .map((column) => {
         const text = `${column.name} ${column.comment ?? ""}`;
         const name = column.name.toLowerCase();
-        let score = column.sample_values?.length ? 4 : 0;
+        let score = 0;
+        let matchedDimension = false;
         hints.forEach((hint, index) => {
-          if (hint.test(text)) score += 45 - index * 5;
+          if (hint.test(text)) {
+            score += 45 - index * 5;
+            matchedDimension = true;
+          }
         });
-        if (name === `${dimension.kind}_name`) score += 20;
+        if (name === `${dimension.kind}_name` || name === dimension.kind) {
+          score += 20;
+          matchedDimension = true;
+        }
+        if (!matchedDimension) return { column, score: 0 };
+        if (column.sample_values?.length) score += 4;
         if (name.includes("name")) score += 6;
         if (/date|time|日期|时间/.test(text)) score -= 35;
         if (/^id$|_id$/.test(name)) score -= 25;

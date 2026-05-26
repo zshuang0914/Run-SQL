@@ -53,6 +53,53 @@ const fixtureCatalog = {
         { name: "actual_amount", data_type: "decimal", comment: "实付金额", sample_values: [] },
         { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
       ]
+    },
+    {
+      schema_name: "dws",
+      table_name: "dws_product_daily",
+      table_comment: "商品每日汇总",
+      columns: [
+        { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+        { name: "product_name", data_type: "varchar", comment: "商品名称", sample_values: ["旗舰机"] },
+        { name: "brand_name", data_type: "varchar", comment: "品牌", sample_values: ["Acme"] },
+        { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+        { name: "order_amount", data_type: "decimal", comment: "销售额", sample_values: [] }
+      ]
+    },
+    {
+      schema_name: "dwd",
+      table_name: "dwd_order_fact",
+      table_comment: "订单明细事实",
+      columns: [
+        { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
+        { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
+        { name: "province", data_type: "varchar", comment: "省份", sample_values: ["浙江"] },
+        { name: "city", data_type: "varchar", comment: "城市", sample_values: ["杭州"] },
+        { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
+        { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+      ]
+    },
+    {
+      schema_name: "dwb",
+      table_name: "dwb_order_wide",
+      table_comment: "订单宽表",
+      columns: [
+        { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
+        { name: "user_level", data_type: "varchar", comment: "会员等级", sample_values: ["金卡"] },
+        { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
+        { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
+        { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+      ]
+    },
+    {
+      schema_name: "ads",
+      table_name: "ads_user_value_segment",
+      table_comment: "用户价值分层",
+      columns: [
+        { name: "value_segment", data_type: "varchar", comment: "用户价值分层", sample_values: ["高价值"] },
+        { name: "user_count", data_type: "bigint", comment: "用户数", sample_values: [] },
+        { name: "gmv", data_type: "decimal", comment: "GMV", sample_values: [] }
+      ]
     }
   ]
 };
@@ -173,6 +220,56 @@ test("query contract plans channel GMV breakdown on order daily aggregate table"
   assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
   assert.match(response.body.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
   assert.match(response.body.sql, /GROUP BY `channel_name`/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans brand GMV breakdown without substituting channel dimension", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天GMV按品牌拆分",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.match(response.body.sql, /SELECT `brand_name`, SUM\(`order_amount`\) AS gmv/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_product_daily`/);
+  assert.doesNotMatch(response.body.sql, /channel_name/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans city GMV breakdown on geographic order fact fields", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天GMV按城市拆分",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.match(response.body.sql, /SELECT `city`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(response.body.sql, /FROM `dwd`\.`dwd_order_fact`/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans user segment GMV distribution on segment-specific table", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "GMV按用户分层分布",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.match(response.body.sql, /SELECT `value_segment`, SUM\(`gmv`\) AS gmv/);
+  assert.match(response.body.sql, /FROM `ads`\.`ads_user_value_segment`/);
+  assert.doesNotMatch(response.body.sql, /channel_name/);
   assert.equal(response.body.diagnostics.decision, "planned");
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });

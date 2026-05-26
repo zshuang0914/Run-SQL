@@ -37,6 +37,53 @@ const tables = [
       { name: "actual_amount", data_type: "decimal", comment: "实付金额", sample_values: [] },
       { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
     ]
+  },
+  {
+    schema_name: "dws",
+    table_name: "dws_product_daily",
+    table_comment: "",
+    columns: [
+      { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+      { name: "product_name", data_type: "varchar", comment: "商品名称", sample_values: ["旗舰机"] },
+      { name: "brand_name", data_type: "varchar", comment: "品牌", sample_values: ["Acme"] },
+      { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+      { name: "order_amount", data_type: "decimal", comment: "销售额", sample_values: [] }
+    ]
+  },
+  {
+    schema_name: "dwd",
+    table_name: "dwd_order_fact",
+    table_comment: "",
+    columns: [
+      { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
+      { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
+      { name: "province", data_type: "varchar", comment: "省份", sample_values: ["浙江"] },
+      { name: "city", data_type: "varchar", comment: "城市", sample_values: ["杭州"] },
+      { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
+      { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+    ]
+  },
+  {
+    schema_name: "dwb",
+    table_name: "dwb_order_wide",
+    table_comment: "",
+    columns: [
+      { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
+      { name: "user_level", data_type: "varchar", comment: "会员等级", sample_values: ["金卡"] },
+      { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
+      { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
+      { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+    ]
+  },
+  {
+    schema_name: "ads",
+    table_name: "ads_user_value_segment",
+    table_comment: "",
+    columns: [
+      { name: "value_segment", data_type: "varchar", comment: "用户价值分层", sample_values: ["高价值"] },
+      { name: "user_count", data_type: "bigint", comment: "用户数", sample_values: [] },
+      { name: "gmv", data_type: "decimal", comment: "GMV", sample_values: [] }
+    ]
   }
 ];
 
@@ -81,6 +128,40 @@ test("channel order amount breakdown keeps raw order amount metric", () => {
   assert.match(plan.sql, /SELECT `channel_name`, SUM\(`order_amount`\) AS order_amount/);
   assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
   assert.match(plan.explanation, /订单金额按渠道拆分/);
+});
+
+test("brand GMV breakdown requires a brand column instead of falling back to channel", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天GMV按品牌拆分");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `brand_name`, SUM\(`order_amount`\) AS gmv/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_product_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.doesNotMatch(plan.sql, /channel_name/);
+});
+
+test("city and region GMV breakdown use matching geographic columns", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const cityPlan = planner.planSemanticSql("今天是5月26号，最近30天GMV按城市拆分");
+  const regionPlan = planner.planSemanticSql("今天是5月26号，最近30天GMV按地区拆分");
+  assert.ok(cityPlan);
+  assert.ok(regionPlan);
+  assert.match(cityPlan.sql, /SELECT `city`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(cityPlan.sql, /FROM `dwd`\.`dwd_order_fact`/);
+  assert.match(regionPlan.sql, /SELECT `province`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(regionPlan.sql, /FROM `dwd`\.`dwd_order_fact`/);
+});
+
+test("user segment GMV breakdown picks segment-specific tables and fields", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const lifetimePlan = planner.planSemanticSql("GMV按用户分层分布");
+  const recentPlan = planner.planSemanticSql("今天是5月26号，最近30天GMV按用户分层拆分");
+  assert.ok(lifetimePlan);
+  assert.ok(recentPlan);
+  assert.match(lifetimePlan.sql, /SELECT `value_segment`, SUM\(`gmv`\) AS gmv/);
+  assert.match(lifetimePlan.sql, /FROM `ads`\.`ads_user_value_segment`/);
+  assert.match(recentPlan.sql, /SELECT `user_level`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(recentPlan.sql, /FROM `dwb`\.`dwb_order_wide`/);
 });
 
 test("intent scoring ranks order daily above user wide", () => {

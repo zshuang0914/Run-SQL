@@ -9,7 +9,7 @@ The query planner includes two pre-generation guards:
 
 生成 SQL 在到达 StarRocks 前还会经过两道确定性执行闸门：read-only SQL guard 拦截写入、变更和多语句提交；schema-aware catalog guard 拦截 loaded catalog 中不存在的表或字段引用。如果 catalog 为空，schema guard 会跳过阻断，确保初始化和 `SHOW DATABASES` smoke check 仍可执行。
 
-内置 semantic planner 会优先接管高频关键口径，避免 LLM 在明确的业务问题上漂移到空宽表或错误字段。例如最近 N 天每日 GMV 趋势会固定使用订单日汇总表、显式日期窗口，并优先使用实付口径 `actual_amount AS gmv`；如果用户明确询问“订单金额”，则保留原始下单口径 `order_amount`。GMV/订单金额按渠道、品类、品牌、城市、地区、门店或用户分层拆分时，会选择 catalog 中匹配维度字段的汇总表，保留最近 N 天窗口并按指标降序返回。品类 GMV 排名会优先使用有数据的品类订单汇总表，并在用户给出最近 N 天时保留同样的日期窗口。
+内置 semantic planner 会优先接管高频关键口径，避免 LLM 在明确的业务问题上漂移到空宽表或错误字段。例如最近 N 天每日 GMV 趋势会固定使用订单日汇总表、显式日期窗口，并优先使用实付口径 `actual_amount AS gmv`；如果用户明确询问“订单金额”，则保留原始下单口径 `order_amount`。GMV/订单金额按渠道、品类、品牌、城市、地区、门店或用户分层拆分时，会选择 catalog 中真实匹配该维度的字段，保留最近 N 天窗口并按指标降序返回；不会因为表里只有 `channel_name` 这类泛化名称字段，就把品牌、城市或用户分层问题误按渠道聚合。品类 GMV 排名会优先使用有数据的品类订单汇总表，并在用户给出最近 N 天时保留同样的日期窗口。
 
 后端通过进程内 handler 暴露 `/api/query` 契约，测试可以在不绑定 localhost、不连接 StarRocks 的情况下验证 blocked、clarify 和 planned-data 响应。
 
