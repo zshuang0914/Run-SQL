@@ -437,6 +437,95 @@ async function recordAudit(item) {
   return row.id;
 }
 
+function parseReasonList(value) {
+  if (Array.isArray(value)) return value.map(String).map((item) => item.trim()).filter(Boolean);
+  return String(value ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function incrementCount(counts, key) {
+  if (!key) return;
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+function sortedCounts(counts) {
+  return [...counts.entries()]
+    .map(([reason, count]) => ({ reason, count }))
+    .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+}
+
+function rate(count, total) {
+  return total ? Number((count / total).toFixed(4)) : 0;
+}
+
+export function summarizeAuditItems(items = []) {
+  const counters = {
+    total: items.length,
+    success: 0,
+    planned: 0,
+    error: 0,
+    blocked: 0,
+    clarify: 0,
+    chat: 0
+  };
+  const safetyReasonCounts = new Map();
+  const clarificationReasonCounts = new Map();
+  const warningCounts = new Map();
+  const recentBlocked = [];
+  const recentClarifications = [];
+
+  for (const item of items) {
+    const payload = item.payload && typeof item.payload === "object" ? item.payload : {};
+    const status = String(item.status ?? payload.intent ?? "unknown");
+    counters[status] = (counters[status] ?? 0) + 1;
+
+    if (status === "blocked" || payload.intent === "blocked") {
+      const safetyReasons = parseReasonList(payload.safety_reasons);
+      const reasons = safetyReasons.length ? safetyReasons : parseReasonList(payload.reason);
+      reasons.forEach((reasonItem) => incrementCount(safetyReasonCounts, reasonItem));
+      recentBlocked.push({
+        id: item.id,
+        created_at: item.created_at,
+        question: item.question,
+        reasons
+      });
+    }
+
+    if (status === "clarify" || payload.intent === "clarify") {
+      const reasons = parseReasonList(payload.reason);
+      reasons.forEach((reasonItem) => incrementCount(clarificationReasonCounts, reasonItem));
+      recentClarifications.push({
+        id: item.id,
+        created_at: item.created_at,
+        question: item.question,
+        reasons,
+        suggestions: Array.isArray(payload.suggestions) ? payload.suggestions.slice(0, 4) : []
+      });
+    }
+
+    if (Array.isArray(payload.warnings)) {
+      payload.warnings.map(String).forEach((warning) => incrementCount(warningCounts, warning));
+    }
+  }
+
+  return {
+    counters,
+    rates: {
+      blocked: rate(counters.blocked, counters.total),
+      clarify: rate(counters.clarify, counters.total),
+      error: rate(counters.error, counters.total),
+      success: rate(counters.success, counters.total)
+    },
+    safety_reasons: sortedCounts(safetyReasonCounts),
+    clarification_reasons: sortedCounts(clarificationReasonCounts),
+    warnings: sortedCounts(warningCounts),
+    recent_blocked: recentBlocked.slice(0, 5),
+    recent_clarifications: recentClarifications.slice(0, 5)
+  };
+}
+
 async function initializeAuditId() {
   try {
     const lines = (await fs.readFile(auditPath, "utf8")).trim().split("\n").filter(Boolean);
@@ -460,6 +549,20 @@ async function listAudits(limit = 30) {
   } catch {
     return [];
   }
+}
+
+export async function observabilityPayload({ limit = 200 } = {}) {
+  const normalizedLimit = Math.min(Math.max(Number(limit) || 200, 1), 1000);
+  const items = await listAudits(normalizedLimit);
+  return {
+    generated_at: new Date().toISOString(),
+    window: {
+      source: "audit_jsonl",
+      limit: normalizedLimit,
+      observed_events: items.length
+    },
+    ...summarizeAuditItems(items)
+  };
 }
 
 async function healthPayload() {
@@ -501,6 +604,10 @@ app.get("/api/audits", async (req, res) => {
   res.json({ items: await listAudits(Number(req.query.limit ?? 30)) });
 });
 
+app.get("/api/observability", async (req, res) => {
+  res.json(await observabilityPayload({ limit: req.query.limit }));
+});
+
 export async function handleQuery(body = {}) {
   const question = String(body.question ?? "").trim();
   if (question.length < 2) return { status: 400, body: { detail: "question 太短" } };
@@ -536,6 +643,12 @@ export async function handleQuery(body = {}) {
         chart: { type: "none", x: null, y: null, title: "" },
         audit_id,
         warnings,
+        diagnostics: {
+          decision: plan.action,
+          safety_reasons: plan.safety?.reasons ?? [],
+          clarification_reasons: plan.action === "clarify" ? parseReasonList(plan.reason) : [],
+          context_confidence: 0
+        },
         created_at: new Date().toISOString()
       }
     };
@@ -590,6 +703,12 @@ export async function handleQuery(body = {}) {
       chart: inferChart(result, question),
       audit_id,
       warnings,
+      diagnostics: {
+        decision: status,
+        safety_reasons: [],
+        clarification_reasons: [],
+        context_confidence: context.confidence
+      },
       created_at: new Date().toISOString()
     }
   };

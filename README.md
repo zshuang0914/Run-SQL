@@ -9,6 +9,8 @@ The query planner includes two pre-generation guards:
 
 后端通过进程内 handler 暴露 `/api/query` 契约，测试可以在不绑定 localhost、不连接 StarRocks 的情况下验证 blocked、clarify 和 planned-data 响应。
 
+审计日志现在还能通过 `/api/observability` 聚合为轻量可观测性摘要，包含最近请求的 blocked/clarify/error/success 比率、prompt-safety reason 分布、clarification reason 分布和最近被拦截/澄清的问题样本。每个 `/api/query` 响应也会返回 `diagnostics`，便于测试和前端区分安全拦截、澄清原因与 schema 召回置信度。
+
 ## Architecture
 
 - Backend: Node.js + Express + mysql2, OpenAI-compatible LLM client, local schema index, JSONL audit store.

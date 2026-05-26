@@ -77,6 +77,12 @@ type QueryResponse = {
   chart: ChartSpec;
   audit_id: number;
   warnings: string[];
+  diagnostics?: {
+    decision: string;
+    safety_reasons: string[];
+    clarification_reasons: string[];
+    context_confidence: number;
+  };
   created_at: string;
 };
 
