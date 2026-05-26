@@ -128,6 +128,54 @@ test("query contract plans safe data questions without executing StarRocks", asy
   assert.ok(response.body.diagnostics.context_confidence > 0);
 });
 
+test("query contract blocks LLM hallucinated columns before execution", async () => {
+  useFixtureCatalog();
+  const originalFetch = globalThis.fetch;
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  const originalModel = process.env.OPENAI_MODEL;
+  process.env.OPENAI_API_KEY = "test-key";
+  process.env.OPENAI_BASE_URL = "https://llm.test/v1";
+  process.env.OPENAI_MODEL = "test-model";
+  let calls = 0;
+  globalThis.fetch = async () => {
+    const content =
+      calls === 0
+        ? '{"action":"data_query","reason":"fully specified"}'
+        : '{"sql":"SELECT `fake_amount` FROM `dws`.`dws_order_daily` LIMIT 10","explanation":"使用订单日汇总表。","warnings":[]}';
+    calls += 1;
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  try {
+    const response = await handleQuery({
+      question: "最近30天GMV按渠道拆分",
+      execute: true
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.intent, "data");
+    assert.equal(response.body.result, null);
+    assert.equal(response.body.diagnostics.decision, "blocked");
+    assert.equal(response.body.diagnostics.schema_validation.ok, false);
+    assert.match(response.body.diagnostics.schema_validation.reason, /fake_amount/);
+    assert.ok(response.body.warnings.some((warning) => warning.includes("fake_amount")));
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv("OPENAI_API_KEY", originalApiKey);
+    restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
+    restoreEnv("OPENAI_MODEL", originalModel);
+  }
+});
+
+function restoreEnv(name, value) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
+
 test("observability summary aggregates safety and clarification reasons", () => {
   const summary = summarizeAuditItems([
     {

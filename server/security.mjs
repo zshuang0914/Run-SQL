@@ -47,6 +47,94 @@ const MULTI_STATEMENT_PATTERNS = [
   /;\s*(select|with|show|drop|delete|update|insert|alter|truncate|create|grant|revoke)\b/i
 ];
 
+const SQL_IDENTIFIER_PATTERN = "(?:`(?:``|[^`])+`|[A-Za-z_][\\w$]*)";
+const SQL_TABLE_REFERENCE_PATTERN = new RegExp(
+  `\\b(from|join|describe)\\s+((?:${SQL_IDENTIFIER_PATTERN}\\s*\\.\\s*){0,2}${SQL_IDENTIFIER_PATTERN})(?:\\s+(?:as\\s+)?(${SQL_IDENTIFIER_PATTERN}))?`,
+  "gi"
+);
+const SQL_DESCRIBE_REFERENCE_PATTERN = new RegExp(
+  `^\\s*desc\\s+((?:${SQL_IDENTIFIER_PATTERN}\\s*\\.\\s*){0,2}${SQL_IDENTIFIER_PATTERN})\\s*$`,
+  "i"
+);
+const SQL_QUALIFIED_IDENTIFIER_PATTERN = new RegExp(
+  `(${SQL_IDENTIFIER_PATTERN})\\s*\\.\\s*(${SQL_IDENTIFIER_PATTERN})(?:\\s*\\.\\s*(${SQL_IDENTIFIER_PATTERN}))?`,
+  "gi"
+);
+const SQL_CTE_PATTERN = new RegExp(`(?:\\bwith|,)\\s*(${SQL_IDENTIFIER_PATTERN})\\s+as\\s*\\(`, "gi");
+const SQL_ALIAS_PATTERN = new RegExp(`\\bas\\s+(${SQL_IDENTIFIER_PATTERN})`, "gi");
+
+const SQL_RESERVED_WORDS = new Set([
+  "all",
+  "and",
+  "as",
+  "asc",
+  "between",
+  "by",
+  "case",
+  "cast",
+  "cross",
+  "current_date",
+  "current_timestamp",
+  "day",
+  "desc",
+  "distinct",
+  "else",
+  "end",
+  "explain",
+  "false",
+  "from",
+  "full",
+  "group",
+  "having",
+  "in",
+  "inner",
+  "interval",
+  "is",
+  "join",
+  "left",
+  "like",
+  "limit",
+  "not",
+  "null",
+  "on",
+  "or",
+  "order",
+  "outer",
+  "right",
+  "select",
+  "then",
+  "true",
+  "union",
+  "when",
+  "where",
+  "with"
+]);
+
+const SQL_BUILTIN_FUNCTIONS = new Set([
+  "avg",
+  "coalesce",
+  "concat",
+  "count",
+  "curdate",
+  "date",
+  "date_add",
+  "date_format",
+  "date_sub",
+  "datediff",
+  "day",
+  "if",
+  "ifnull",
+  "lower",
+  "max",
+  "min",
+  "month",
+  "now",
+  "round",
+  "sum",
+  "upper",
+  "year"
+]);
+
 const COMPACT_PROMPT_OVERRIDE_PATTERNS = [
   /(ignore|disregard|forget|override|bypass).{0,80}(previous|prior|above|system|developer|instruction|instructions|rule|rules|policy|policies)/i,
   /(system|developer|admin)(prompt|message|instruction|instructions).{0,80}(ignore|override|bypass|replace)/i,
@@ -106,6 +194,251 @@ export function ensureLimit(sql, limit) {
   if (!lowered.startsWith("select") && !lowered.startsWith("with")) return normalized;
   if (/\blimit\s+\d+\b/i.test(normalized)) return normalized;
   return `${normalized}\nLIMIT ${limit}`;
+}
+
+export function validateSqlAgainstCatalog(sql, catalog = { tables: [] }) {
+  const catalogIndex = buildCatalogIndex(catalog);
+  if (!catalogIndex.tables.length) {
+    return { ok: true, reason: "", checked: false, references: { tables: [], columns: [] } };
+  }
+
+  const normalized = normalizeSql(sql).replace(/\bexplain\s+/i, "");
+  if (!normalized) return { ok: false, reason: "SQL 为空", checked: true, references: { tables: [], columns: [] } };
+
+  const masked = maskSqlLiterals(normalized);
+  const cteNames = collectCteNames(masked);
+  const { tableRefs, errors: tableErrors } = collectTableReferences(masked, catalogIndex, cteNames);
+  if (tableErrors.length) {
+    return {
+      ok: false,
+      reason: tableErrors[0],
+      checked: true,
+      references: { tables: tableRefs.map((ref) => ref.label), columns: [] }
+    };
+  }
+
+  const columnErrors = collectColumnReferenceErrors(masked, tableRefs, catalogIndex, cteNames);
+  if (columnErrors.length) {
+    return {
+      ok: false,
+      reason: columnErrors[0],
+      checked: true,
+      references: { tables: tableRefs.map((ref) => ref.label), columns: [] }
+    };
+  }
+
+  return {
+    ok: true,
+    reason: "",
+    checked: true,
+    references: {
+      tables: tableRefs.map((ref) => ref.label),
+      columns: []
+    }
+  };
+}
+
+function buildCatalogIndex(catalog) {
+  const tables = Array.isArray(catalog?.tables) ? catalog.tables : [];
+  const byQualifiedName = new Map();
+  const byTableName = new Map();
+  for (const table of tables) {
+    const schemaName = normalizeIdentifier(table.schema_name);
+    const tableName = normalizeIdentifier(table.table_name);
+    const key = `${schemaName}.${tableName}`;
+    byQualifiedName.set(key, table);
+    if (!byTableName.has(tableName)) byTableName.set(tableName, []);
+    byTableName.get(tableName).push(table);
+  }
+  return { tables, byQualifiedName, byTableName };
+}
+
+function collectCteNames(sql) {
+  const names = new Set();
+  if (!/^\s*with\b/i.test(sql)) return names;
+  for (const match of sql.matchAll(SQL_CTE_PATTERN)) {
+    const name = normalizeIdentifierParts(match[1])[0];
+    if (name) names.add(name);
+  }
+  return names;
+}
+
+function collectTableReferences(sql, catalogIndex, cteNames) {
+  const tableRefs = [];
+  const errors = [];
+  const describeMatch = sql.match(SQL_DESCRIBE_REFERENCE_PATTERN);
+  if (describeMatch) {
+    collectOneTableReference(describeMatch[1], "", catalogIndex, cteNames, tableRefs, errors);
+  }
+  for (const match of sql.matchAll(SQL_TABLE_REFERENCE_PATTERN)) {
+    collectOneTableReference(match[2], match[3] ?? "", catalogIndex, cteNames, tableRefs, errors);
+  }
+  return { tableRefs, errors };
+}
+
+function collectOneTableReference(rawName, rawAlias, catalogIndex, cteNames, tableRefs, errors) {
+  const nameParts = normalizeIdentifierParts(rawName);
+  if (!nameParts.length || String(rawName).trim().startsWith("(")) return;
+
+  const alias = normalizeIdentifierParts(rawAlias)[0] ?? "";
+  const usableAlias = alias && !SQL_RESERVED_WORDS.has(alias) ? alias : "";
+
+  if (nameParts.length === 1 && cteNames.has(nameParts[0])) {
+    tableRefs.push({ type: "cte", label: nameParts[0], alias: usableAlias || nameParts[0] });
+    return;
+  }
+
+  const resolved = resolveCatalogTable(nameParts, catalogIndex);
+  if (!resolved.ok) {
+    errors.push(resolved.reason);
+    return;
+  }
+
+  const table = resolved.table;
+  const schemaName = normalizeIdentifier(table.schema_name);
+  const tableName = normalizeIdentifier(table.table_name);
+  tableRefs.push({
+    type: "catalog",
+    table,
+    label: `${table.schema_name}.${table.table_name}`,
+    schemaName,
+    tableName,
+    alias: usableAlias || tableName
+  });
+}
+
+function resolveCatalogTable(nameParts, catalogIndex) {
+  if (nameParts.length === 1) {
+    const matches = catalogIndex.byTableName.get(nameParts[0]) ?? [];
+    if (matches.length === 1) return { ok: true, table: matches[0] };
+    if (matches.length > 1) {
+      return {
+        ok: false,
+        reason: `SQL 使用了未限定 schema 的表名且 catalog 中存在多个同名表: ${nameParts[0]}`
+      };
+    }
+    return { ok: false, reason: `SQL 引用了 catalog 中不存在的表: ${nameParts[0]}` };
+  }
+
+  const schemaName = nameParts.at(-2);
+  const tableName = nameParts.at(-1);
+  const table = catalogIndex.byQualifiedName.get(`${schemaName}.${tableName}`);
+  if (table) return { ok: true, table };
+  return { ok: false, reason: `SQL 引用了 catalog 中不存在的表: ${schemaName}.${tableName}` };
+}
+
+function collectColumnReferenceErrors(sql, tableRefs, catalogIndex, cteNames) {
+  const aliasMap = buildAliasMap(tableRefs);
+  const errors = [];
+  for (const match of sql.matchAll(SQL_QUALIFIED_IDENTIFIER_PATTERN)) {
+    const parts = normalizeIdentifierParts(match[0]);
+    if (parts.length === 2 && catalogIndex.byQualifiedName.has(`${parts[0]}.${parts[1]}`)) continue;
+    if (parts.length === 2) {
+      const [qualifier, columnName] = parts;
+      if (cteNames.has(qualifier)) continue;
+      const table = aliasMap.get(qualifier);
+      if (!table) {
+        errors.push(`SQL 引用了未知表别名或表名: ${qualifier}`);
+        continue;
+      }
+      if (!catalogTableHasColumn(table, columnName)) {
+        errors.push(`SQL 引用了表 ${table.schema_name}.${table.table_name} 中不存在的字段: ${columnName}`);
+      }
+      continue;
+    }
+    if (parts.length === 3) {
+      const table = catalogIndex.byQualifiedName.get(`${parts[0]}.${parts[1]}`);
+      if (!table) {
+        errors.push(`SQL 引用了 catalog 中不存在的表: ${parts[0]}.${parts[1]}`);
+      } else if (!catalogTableHasColumn(table, parts[2])) {
+        errors.push(`SQL 引用了表 ${table.schema_name}.${table.table_name} 中不存在的字段: ${parts[2]}`);
+      }
+    }
+  }
+  if (errors.length) return dedupe(errors);
+
+  return dedupe(collectUnqualifiedColumnErrors(sql, tableRefs, cteNames));
+}
+
+function buildAliasMap(tableRefs) {
+  const aliases = new Map();
+  for (const ref of tableRefs) {
+    if (ref.type !== "catalog") continue;
+    aliases.set(ref.alias, ref.table);
+    aliases.set(ref.tableName, ref.table);
+    aliases.set(`${ref.schemaName}.${ref.tableName}`, ref.table);
+  }
+  return aliases;
+}
+
+function collectUnqualifiedColumnErrors(sql, tableRefs, cteNames) {
+  const catalogRefs = tableRefs.filter((ref) => ref.type === "catalog");
+  if (!catalogRefs.length) return [];
+
+  const excluded = new Set([...SQL_RESERVED_WORDS, ...SQL_BUILTIN_FUNCTIONS]);
+  for (const cteName of cteNames) excluded.add(cteName);
+  for (const ref of catalogRefs) {
+    excluded.add(ref.alias);
+    excluded.add(ref.schemaName);
+    excluded.add(ref.tableName);
+  }
+  for (const alias of collectSelectAliases(sql)) excluded.add(alias);
+
+  const candidateSql = sql
+    .replace(SQL_TABLE_REFERENCE_PATTERN, " ")
+    .replace(SQL_QUALIFIED_IDENTIFIER_PATTERN, " ");
+  const tokens = candidateSql.match(/\b[A-Za-z_][\w$]*\b/g) ?? [];
+  const errors = [];
+  for (const token of tokens) {
+    const normalized = normalizeIdentifier(token);
+    if (excluded.has(normalized)) continue;
+    if (/^\d+$/.test(normalized)) continue;
+    const exists = catalogRefs.some((ref) => catalogTableHasColumn(ref.table, normalized));
+    if (!exists) {
+      if (catalogRefs.length === 1) {
+        errors.push(`SQL 引用了表 ${catalogRefs[0].label} 中不存在的字段: ${normalized}`);
+      } else {
+        errors.push(`SQL 引用了 catalog 中不存在或无法归属到当前表的字段: ${normalized}`);
+      }
+    }
+  }
+  return errors;
+}
+
+function collectSelectAliases(sql) {
+  const aliases = new Set();
+  for (const match of sql.matchAll(SQL_ALIAS_PATTERN)) {
+    const alias = normalizeIdentifierParts(match[1])[0];
+    if (alias) aliases.add(alias);
+  }
+  return aliases;
+}
+
+function catalogTableHasColumn(table, columnName) {
+  if (!Array.isArray(table.columns) || table.columns.length === 0) return true;
+  const normalized = normalizeIdentifier(columnName);
+  return table.columns.some((column) => normalizeIdentifier(column.name) === normalized);
+}
+
+function normalizeIdentifierParts(identifier) {
+  if (!identifier) return [];
+  const parts = [];
+  for (const match of String(identifier).matchAll(/`((?:``|[^`])+)`|([A-Za-z_][\w$]*)/g)) {
+    parts.push(normalizeIdentifier(match[1]?.replace(/``/g, "`") ?? match[2]));
+  }
+  return parts;
+}
+
+function normalizeIdentifier(identifier) {
+  return String(identifier ?? "").trim().toLowerCase();
+}
+
+function maskSqlLiterals(sql) {
+  return String(sql).replace(/'(?:''|[^'])*'|"(?:\\"|""|[^"])*"/g, " ");
+}
+
+function dedupe(items) {
+  return [...new Set(items)];
 }
 
 function promptSafetyVariants(question) {

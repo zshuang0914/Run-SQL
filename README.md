@@ -7,6 +7,8 @@ The query planner includes two pre-generation guards:
 - Ambiguity guard: if a request is missing a concrete metric, time range, or comparison dimension, the app asks a clarification question before generating SQL.
 - Prompt-safety guard: instruction override, hidden-prompt/secret exfiltration, multi-statement, and mutating-SQL attempts are blocked before any LLM call or SQL generation. The guard normalizes Unicode, invisible characters, spaced-out hostile keywords, and SQL-comment separators before classification.
 
+生成 SQL 在到达 StarRocks 前还会经过两道确定性执行闸门：read-only SQL guard 拦截写入、变更和多语句提交；schema-aware catalog guard 拦截 loaded catalog 中不存在的表或字段引用。如果 catalog 为空，schema guard 会跳过阻断，确保初始化和 `SHOW DATABASES` smoke check 仍可执行。
+
 后端通过进程内 handler 暴露 `/api/query` 契约，测试可以在不绑定 localhost、不连接 StarRocks 的情况下验证 blocked、clarify 和 planned-data 响应。
 
 审计日志现在还能通过 `/api/observability` 聚合为轻量可观测性摘要，包含最近请求的 blocked/clarify/error/success 比率、prompt-safety reason 分布、clarification reason 分布和最近被拦截/澄清的问题样本。每个 `/api/query` 响应也会返回 `diagnostics`，便于测试和前端区分安全拦截、澄清原因与 schema 召回置信度。

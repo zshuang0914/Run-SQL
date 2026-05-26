@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyzePromptSafety, ensureLimit, validateReadOnlySql } from "./security.mjs";
+import { analyzePromptSafety, ensureLimit, validateReadOnlySql, validateSqlAgainstCatalog } from "./security.mjs";
+
+const catalog = {
+  tables: [
+    {
+      schema_name: "dws",
+      table_name: "dws_order_daily",
+      columns: [
+        { name: "stat_date", data_type: "date" },
+        { name: "channel_name", data_type: "varchar" },
+        { name: "order_count", data_type: "bigint" },
+        { name: "order_amount", data_type: "decimal" }
+      ]
+    },
+    {
+      schema_name: "dim",
+      table_name: "dim_channel",
+      columns: [
+        { name: "channel_name", data_type: "varchar" },
+        { name: "channel_type", data_type: "varchar" }
+      ]
+    }
+  ]
+};
 
 test("allows read-only select", () => {
   assert.equal(validateReadOnlySql("SELECT * FROM t LIMIT 10").ok, true);
@@ -17,6 +40,75 @@ test("blocks multi statements", () => {
 
 test("adds a limit to uncapped select", () => {
   assert.match(ensureLimit("SELECT * FROM t", 20), /LIMIT 20$/);
+});
+
+test("schema validation allows known catalog table and columns", () => {
+  const result = validateSqlAgainstCatalog(
+    "SELECT `stat_date` AS day, SUM(`order_amount`) AS metric FROM `dws`.`dws_order_daily` GROUP BY day ORDER BY metric LIMIT 100",
+    catalog
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.checked, true);
+});
+
+test("schema validation blocks hallucinated tables", () => {
+  const result = validateSqlAgainstCatalog("SELECT `order_amount` FROM `ads`.`missing_orders` LIMIT 10", catalog);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /不存在的表: ads\.missing_orders/);
+});
+
+test("schema validation blocks hallucinated qualified columns", () => {
+  const result = validateSqlAgainstCatalog("SELECT o.`fake_amount` FROM `dws`.`dws_order_daily` AS o LIMIT 10", catalog);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /不存在的字段: fake_amount/);
+});
+
+test("schema validation blocks hallucinated unqualified columns", () => {
+  const result = validateSqlAgainstCatalog("SELECT `fake_amount` FROM `dws`.`dws_order_daily` LIMIT 10", catalog);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /不存在的字段: fake_amount/);
+});
+
+test("schema validation allows joins, aliases, and qualified known columns", () => {
+  const result = validateSqlAgainstCatalog(
+    [
+      "SELECT o.`channel_name`, d.`channel_type`, SUM(o.`order_amount`) AS metric",
+      "FROM `dws`.`dws_order_daily` o",
+      "JOIN `dim`.`dim_channel` d ON o.`channel_name` = d.`channel_name`",
+      "GROUP BY o.`channel_name`, d.`channel_type`",
+      "ORDER BY metric DESC",
+      "LIMIT 50"
+    ].join("\n"),
+    catalog
+  );
+  assert.equal(result.ok, true);
+});
+
+test("schema validation allows CTE references while checking base catalog tables", () => {
+  const result = validateSqlAgainstCatalog(
+    [
+      "WITH recent AS (",
+      "  SELECT `stat_date`, `order_amount` FROM `dws`.`dws_order_daily`",
+      ")",
+      "SELECT SUM(order_amount) AS metric FROM recent"
+    ].join("\n"),
+    catalog
+  );
+  assert.equal(result.ok, true);
+});
+
+test("schema validation blocks hallucinated CTE source columns", () => {
+  const result = validateSqlAgainstCatalog(
+    [
+      "WITH recent AS (",
+      "  SELECT `fake_amount` AS metric FROM `dws`.`dws_order_daily`",
+      ")",
+      "SELECT metric FROM recent"
+    ].join("\n"),
+    catalog
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /fake_amount/);
 });
 
 test("allows ordinary analytical questions through prompt safety guard", () => {

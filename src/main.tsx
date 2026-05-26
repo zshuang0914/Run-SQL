@@ -82,6 +82,11 @@ type QueryResponse = {
     safety_reasons: string[];
     clarification_reasons: string[];
     context_confidence: number;
+    schema_validation?: {
+      ok: boolean;
+      reason: string;
+      checked: boolean;
+    };
   };
   created_at: string;
 };

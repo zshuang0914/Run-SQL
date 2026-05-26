@@ -7,7 +7,7 @@ import "dotenv/config";
 import { analyzeQuestionAmbiguity } from "./clarify.mjs";
 import { classifyUserIntentFallback } from "./intent.mjs";
 import { createPlanner } from "./planner.mjs";
-import { analyzePromptSafety, ensureLimit, validateReadOnlySql } from "./security.mjs";
+import { analyzePromptSafety, ensureLimit, validateReadOnlySql, validateSqlAgainstCatalog } from "./security.mjs";
 
 export const app = express();
 const port = Number(process.env.API_PORT ?? 8000);
@@ -666,6 +666,7 @@ export async function handleQuery(body = {}) {
   let explanation = "";
   let result = null;
   let status = "planned";
+  let schemaValidation = { ok: true, reason: "", checked: false };
   try {
     const generated = await generateSql(question, context);
     sql = generated.sql;
@@ -675,7 +676,14 @@ export async function handleQuery(body = {}) {
     if (!validation.ok) {
       status = "blocked";
       warnings.push(validation.reason);
-    } else if (body.execute !== false) {
+    } else {
+      schemaValidation = validateSqlAgainstCatalog(sql, catalog);
+      if (!schemaValidation.ok) {
+        status = "blocked";
+        warnings.push(schemaValidation.reason);
+      }
+    }
+    if (status !== "blocked" && body.execute !== false) {
       result = await executeSql(sql);
       status = "success";
     }
@@ -689,7 +697,7 @@ export async function handleQuery(body = {}) {
     status,
     row_count: result?.row_count ?? 0,
     elapsed_ms: result?.elapsed_ms ?? 0,
-    payload: { warnings, context_confidence: context.confidence }
+    payload: { warnings, context_confidence: context.confidence, schema_validation: schemaValidation }
   });
   return {
     status: 200,
@@ -707,7 +715,8 @@ export async function handleQuery(body = {}) {
         decision: status,
         safety_reasons: [],
         clarification_reasons: [],
-        context_confidence: context.confidence
+        context_confidence: context.confidence,
+        schema_validation: schemaValidation
       },
       created_at: new Date().toISOString()
     }
