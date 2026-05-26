@@ -19,6 +19,7 @@ const tables = [
     table_comment: "",
     columns: [
       { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+      { name: "channel_name", data_type: "varchar", comment: "渠道名称", sample_values: ["APP", "Web"] },
       { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
       { name: "actual_amount", data_type: "decimal", comment: "实付GMV", sample_values: [] },
       { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
@@ -62,11 +63,39 @@ test("daily GMV trend uses actual paid amount when available", () => {
   assert.doesNotMatch(plan.sql, /SUM\(`order_amount`\) AS gmv/);
 });
 
+test("channel GMV breakdown uses order daily aggregate table and paid amount", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天GMV按渠道拆分");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `channel_name`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY `channel_name`/);
+  assert.match(plan.sql, /ORDER BY gmv DESC/);
+});
+
+test("channel order amount breakdown keeps raw order amount metric", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天订单金额按渠道拆分");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `channel_name`, SUM\(`order_amount`\) AS order_amount/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.explanation, /订单金额按渠道拆分/);
+});
+
 test("intent scoring ranks order daily above user wide", () => {
   const planner = createPlanner({ catalog: { tables }, tableDocument });
   const intent = planner.classifyIntent("最近30天每天订单金额趋势");
   const userWideScore = planner.scoreTableForIntent(tables[0], "最近30天每天订单金额趋势", intent);
   const orderDailyScore = planner.scoreTableForIntent(tables[1], "最近30天每天订单金额趋势", intent);
+  assert.ok(orderDailyScore > userWideScore);
+});
+
+test("intent scoring ranks channel aggregate table above user wide for breakdown", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const intent = planner.classifyIntent("最近30天GMV按渠道拆分");
+  const userWideScore = planner.scoreTableForIntent(tables[0], "最近30天GMV按渠道拆分", intent);
+  const orderDailyScore = planner.scoreTableForIntent(tables[1], "最近30天GMV按渠道拆分", intent);
   assert.ok(orderDailyScore > userWideScore);
 });
 

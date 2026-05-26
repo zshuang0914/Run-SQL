@@ -9,11 +9,16 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       const plan = chooseCategoryMetricRankingPlan(question, intent);
       if (plan) return plan;
     }
+    if (intent.kind === "metric_dimension_breakdown") {
+      const plan = chooseMetricDimensionBreakdownPlan(question, intent);
+      if (plan) return plan;
+    }
     return null;
   }
 
   function scoreTableForIntent(table, question, intent) {
     if (intent.kind === "category_metric_ranking") return scoreCategoryMetricTable(table, question);
+    if (intent.kind === "metric_dimension_breakdown") return scoreMetricDimensionTable(table, question, intent.dimension, Boolean(intent.days));
     if (intent.kind !== "daily_metric") return 0;
     const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
     const doc = tableDocument(table).toLowerCase();
@@ -38,14 +43,25 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const dayMatch = question.match(/(?:最近|近|过去)\s*(\d+)\s*天/i);
     const days = dayMatch ? Number(dayMatch[1]) : /近\s*30\s*天|30d/i.test(question) ? 30 : null;
     const isDaily = /每天|每日|按天|日趋势|趋势|daily/i.test(question);
-    const wantsOrderAmount = /订单金额|下单金额|成交金额|交易金额|销售额|gmv/i.test(question);
+    const wantsOrderAmount = /订单金额|下单金额|成交金额|交易金额|销售额|支付金额|实付金额|实付|gmv/i.test(question);
     const metricConcept = /gmv|成交金额|交易金额|销售额|支付金额|实付/i.test(question) ? "actual_amount" : "order_amount";
     const wantsCategory = /品类|类目|分类|category/i.test(question);
     const wantsRanking = /排名|排行|top\s*\d*|最高|最多/i.test(question);
+    const dimension = detectBreakdownDimension(question);
+    const wantsBreakdown = /拆分|分布|占比|结构|按.+?(?:看|统计|分析|拆分|分布|排名|排行)?|各(?:渠道|品类|类目|分类|品牌|城市|省份|地区|门店|店铺|用户分层|会员等级)|by\s+[a-z_]+/i.test(question);
     if (wantsCategory && wantsRanking && wantsOrderAmount) {
       return {
         kind: "category_metric_ranking",
         metricConcept,
+        days,
+        referenceDate: days ? parseReferenceDate(question) : null
+      };
+    }
+    if (dimension && wantsOrderAmount && (wantsBreakdown || wantsRanking || days)) {
+      return {
+        kind: "metric_dimension_breakdown",
+        metricConcept,
+        dimension,
         days,
         referenceDate: days ? parseReferenceDate(question) : null
       };
@@ -111,6 +127,51 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     };
   }
 
+  function chooseMetricDimensionBreakdownPlan(question, intent) {
+    const candidates = getCatalog().tables
+      .map((table) => {
+        const dimensionColumn = chooseDimensionColumn(table.columns, intent.dimension);
+        const metricColumn = chooseMetricColumn(table.columns, question);
+        const dateColumn = intent.days ? chooseDateColumn(table.columns) : null;
+        if (!dimensionColumn || !metricColumn || (intent.days && !dateColumn)) return null;
+        return {
+          table,
+          dimensionColumn: dimensionColumn.name,
+          metricColumn,
+          dateColumn: dateColumn?.name ?? null,
+          score: scoreMetricDimensionTable(table, question, intent.dimension, Boolean(intent.days)) + (dateColumn?.name === "stat_date" ? 18 : 0)
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    if (!best || best.score < 20) return null;
+
+    const alias = intent.metricConcept === "actual_amount" ? "gmv" : "order_amount";
+    const fullTable = `\`${best.table.schema_name}\`.\`${best.table.table_name}\``;
+    const whereClause =
+      intent.days && best.dateColumn
+        ? [`WHERE \`${best.dateColumn}\` BETWEEN DATE_SUB('${intent.referenceDate}', INTERVAL ${Math.max(0, intent.days - 1)} DAY) AND '${intent.referenceDate}'`]
+        : [];
+    const sql = [
+      `SELECT \`${best.dimensionColumn}\`, SUM(\`${best.metricColumn}\`) AS ${alias}`,
+      `FROM ${fullTable}`,
+      ...whereClause,
+      `GROUP BY \`${best.dimensionColumn}\``,
+      `ORDER BY ${alias} DESC`,
+      "LIMIT 50"
+    ].join("\n");
+    const metricLabel = alias === "gmv" ? "GMV" : "订单金额";
+    const timeWindow = intent.days && best.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${best.dateColumn}` : "";
+
+    return {
+      kind: "metric_dimension_breakdown",
+      sql,
+      explanation: `识别为${metricLabel}按${intent.dimension.label}拆分，优先使用汇总表 ${best.table.schema_name}.${best.table.table_name}，维度字段 ${best.dimensionColumn}，指标字段 ${best.metricColumn}${timeWindow}。`,
+      warnings: ["已使用内置语义 planner 生成 SQL，以保证关键指标口径稳定。"]
+    };
+  }
+
   function chooseCategoryMetricRankingPlan(question, intent) {
     const candidates = getCatalog().tables
       .map((table) => {
@@ -160,11 +221,50 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     classifyIntent,
     chooseCategoryColumn,
     chooseDateColumn,
+    chooseDimensionColumn,
     chooseMetricColumn,
     chooseGroupColumn,
     planSemanticSql,
     scoreTableForIntent
   };
+}
+
+function detectBreakdownDimension(question) {
+  if (/渠道|channel/i.test(question)) return { kind: "channel", label: "渠道" };
+  if (/品类|类目|分类|category/i.test(question)) return { kind: "category", label: "品类" };
+  if (/品牌|brand/i.test(question)) return { kind: "brand", label: "品牌" };
+  if (/城市|city/i.test(question)) return { kind: "city", label: "城市" };
+  if (/省份|地区|region|province|area/i.test(question)) return { kind: "region", label: "地区" };
+  if (/门店|店铺|store|shop/i.test(question)) return { kind: "store", label: "门店" };
+  if (/用户分层|会员等级|segment|tier|level/i.test(question)) return { kind: "segment", label: "用户分层" };
+  return null;
+}
+
+function scoreMetricDimensionTable(table, question, dimension, requiresDate) {
+  const dimensionColumn = chooseDimensionColumn(table.columns, dimension);
+  const metricColumn = chooseMetricColumn(table.columns, question);
+  const dateColumn = requiresDate ? chooseDateColumn(table.columns) : null;
+  if (!dimensionColumn || !metricColumn || (requiresDate && !dateColumn)) return -20;
+
+  const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
+  const doc = tableDocumentForScore(table).toLowerCase();
+  let score = 0;
+  if (table.schema_name === "dws") score += 70;
+  if (table.schema_name === "ads") score += 45;
+  if (table.schema_name === "dwd") score += 22;
+  if (name.includes("order_daily")) score += dimension.kind === "channel" ? 150 : 60;
+  if (name.includes("order_category_daily")) score += dimension.kind === "category" ? 170 : 35;
+  if (name.includes("category_analysis")) score += dimension.kind === "category" ? 120 : 20;
+  if (name.includes("dashboard_overview")) score += 80;
+  if (name.includes("order_fact")) score += 55;
+  if (name.includes("order_wide")) score += 40;
+  if (name.includes("user_wide")) score -= 160;
+  if (doc.includes(dimension.label) || doc.includes(dimension.kind)) score += 30;
+  if (doc.includes("订单金额") || doc.includes("actual_amount") || doc.includes("order_amount")) score += 35;
+  if (metricColumn === "actual_amount" || metricColumn === "order_amount" || metricColumn === "pay_amount") score += 35;
+  if (dateColumn?.name === "stat_date") score += 18;
+  if (metricColumn === "revenue_30d") score -= 60;
+  return score;
 }
 
 function scoreCategoryMetricTable(table, question) {
@@ -204,6 +304,39 @@ export function chooseCategoryColumn(columns) {
         if (/category|cate|品类|类目|分类/.test(text)) score += 35;
         if (/category_l2|category_l3/.test(column.name)) score -= 12;
         if (/id$|_id/.test(column.name)) score -= 25;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseDimensionColumn(columns, dimension) {
+  if (!dimension) return null;
+  if (dimension.kind === "category") return chooseCategoryColumn(columns);
+  const hintsByKind = {
+    channel: [/channel/i, /渠道|来源/],
+    brand: [/brand/i, /品牌/],
+    city: [/city/i, /城市/],
+    region: [/province|region|area/i, /省份|地区/],
+    store: [/store|shop/i, /门店|店铺/],
+    segment: [/segment|tier|level/i, /用户分层|会员等级/]
+  };
+  const hints = hintsByKind[dimension.kind] ?? [];
+  return (
+    columns
+      .filter((column) => !/int|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`;
+        const name = column.name.toLowerCase();
+        let score = column.sample_values?.length ? 4 : 0;
+        hints.forEach((hint, index) => {
+          if (hint.test(text)) score += 45 - index * 5;
+        });
+        if (name === `${dimension.kind}_name`) score += 20;
+        if (name.includes("name")) score += 6;
+        if (/date|time|日期|时间/.test(text)) score -= 35;
+        if (/^id$|_id$/.test(name)) score -= 25;
         return { column, score };
       })
       .filter((item) => item.score > 0)

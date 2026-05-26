@@ -159,6 +159,24 @@ test("query contract plans daily GMV with paid amount semantics", async () => {
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });
 
+test("query contract plans channel GMV breakdown on order daily aggregate table", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天GMV按渠道拆分",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.match(response.body.sql, /SELECT `channel_name`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(response.body.sql, /GROUP BY `channel_name`/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
 test("query contract plans category GMV ranking on category aggregate table", async () => {
   useFixtureCatalog();
   const response = await handleQuery({
@@ -215,7 +233,7 @@ test("query contract blocks LLM hallucinated columns before execution", async ()
 
   try {
     const response = await handleQuery({
-      question: "最近30天GMV按渠道拆分",
+      question: "最近30天GMV按优惠券类型拆分",
       execute: true
     });
 
