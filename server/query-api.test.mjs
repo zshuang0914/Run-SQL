@@ -55,6 +55,20 @@ const fixtureCatalog = {
       ]
     },
     {
+      schema_name: "ads",
+      table_name: "ads_marketing_roi",
+      table_comment: "营销渠道 ROI",
+      columns: [
+        { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+        { name: "channel_name", data_type: "varchar", comment: "投放渠道", sample_values: ["APP"] },
+        { name: "spend_amount", data_type: "decimal", comment: "投放花费", sample_values: [] },
+        { name: "impressions", data_type: "bigint", comment: "曝光", sample_values: [] },
+        { name: "clicks", data_type: "bigint", comment: "点击", sample_values: [] },
+        { name: "order_amount", data_type: "decimal", comment: "GMV", sample_values: [] },
+        { name: "roi", data_type: "decimal", comment: "ROI", sample_values: [] }
+      ]
+    },
+    {
       schema_name: "dws",
       table_name: "dws_product_daily",
       table_comment: "商品每日汇总",
@@ -220,6 +234,43 @@ test("query contract plans channel GMV breakdown on order daily aggregate table"
   assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
   assert.match(response.body.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
   assert.match(response.body.sql, /GROUP BY `channel_name`/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans channel marketing ROI with weighted formula", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各渠道ROI排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.match(response.body.sql, /SELECT `channel_name`, SUM\(`order_amount`\) AS gmv, SUM\(`spend_amount`\) AS marketing_spend/);
+  assert.match(response.body.sql, /CASE WHEN SUM\(`spend_amount`\) = 0 THEN 0 ELSE SUM\(`order_amount`\) \/ SUM\(`spend_amount`\) END AS roi/);
+  assert.match(response.body.sql, /FROM `ads`\.`ads_marketing_roi`/);
+  assert.match(response.body.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`roi`\)/);
+  assert.ok(response.body.context.tables.some((table) => table.table_name === "ads_marketing_roi"));
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans daily marketing ROI trend without summing ROI", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天每天营销ROI趋势",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `stat_date` AS stat_date, SUM\(`order_amount`\) AS gmv, SUM\(`spend_amount`\) AS marketing_spend/);
+  assert.match(response.body.sql, /GROUP BY stat_date/);
+  assert.match(response.body.sql, /ORDER BY stat_date/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`roi`\)/);
   assert.equal(response.body.diagnostics.decision, "planned");
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });

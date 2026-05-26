@@ -1,6 +1,10 @@
 export function createPlanner({ catalog = { tables: [] }, getCatalog = () => catalog, tableDocument }) {
   function planSemanticSql(question) {
     const intent = classifyIntent(question);
+    if (intent.kind === "marketing_roi") {
+      const plan = chooseMarketingRoiPlan(question, intent);
+      if (plan) return plan;
+    }
     if (intent.kind === "daily_metric") {
       const plan = chooseDailyMetricPlan(question, intent);
       if (plan) return plan;
@@ -17,6 +21,7 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
   }
 
   function scoreTableForIntent(table, question, intent) {
+    if (intent.kind === "marketing_roi") return scoreMarketingRoiTable(table, intent);
     if (intent.kind === "category_metric_ranking") return scoreCategoryMetricTable(table, question);
     if (intent.kind === "metric_dimension_breakdown") return scoreMetricDimensionTable(table, question, intent.dimension, Boolean(intent.days));
     if (intent.kind !== "daily_metric") return 0;
@@ -47,8 +52,19 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const metricConcept = /gmv|成交金额|交易金额|销售额|支付金额|实付/i.test(question) ? "actual_amount" : "order_amount";
     const wantsCategory = /品类|类目|分类|category/i.test(question);
     const wantsRanking = /排名|排行|top\s*\d*|最高|最多/i.test(question);
+    const wantsMarketingRoi = /roi|roas|投产比|营销.*回报|投放.*回报|广告.*回报|营销.*效率|投放.*效率/i.test(question);
+    const marketingDimension = detectMarketingRoiDimension(question);
     const dimension = detectBreakdownDimension(question);
     const wantsBreakdown = /拆分|分布|占比|结构|按.+?(?:看|统计|分析|拆分|分布|排名|排行)?|各(?:渠道|品类|类目|分类|品牌|城市|省份|地区|门店|店铺|用户分层|会员等级)|by\s+[a-z_]+/i.test(question);
+    if (wantsMarketingRoi && (days || isDaily || marketingDimension || wantsBreakdown || wantsRanking)) {
+      return {
+        kind: "marketing_roi",
+        days,
+        referenceDate: days ? parseReferenceDate(question) : null,
+        dimension: marketingDimension,
+        grain: isDaily ? "daily" : marketingDimension ? "dimension" : "overall"
+      };
+    }
     if (wantsCategory && wantsRanking && wantsOrderAmount) {
       return {
         kind: "category_metric_ranking",
@@ -75,6 +91,77 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       };
     }
     return { kind: "generic" };
+  }
+
+  function chooseMarketingRoiPlan(_question, intent) {
+    const candidates = getCatalog().tables
+      .map((table) => {
+        const dateColumn = chooseDateColumn(table.columns);
+        const dimensionColumn = intent.dimension ? chooseMarketingRoiDimensionColumn(table.columns, intent.dimension) : null;
+        const spendColumn = chooseMarketingSpendColumn(table.columns);
+        const revenueColumn = chooseMarketingRevenueColumn(table.columns);
+        if (!spendColumn || !revenueColumn) return null;
+        if ((intent.days || intent.grain === "daily") && !dateColumn) return null;
+        if (intent.dimension && !dimensionColumn) return null;
+        return {
+          table,
+          dateColumn: dateColumn?.name ?? null,
+          dimensionColumn: dimensionColumn?.name ?? null,
+          spendColumn: spendColumn.name,
+          revenueColumn: revenueColumn.name,
+          score: scoreMarketingRoiTable(table, intent)
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    if (!best || best.score < 30) return null;
+
+    const selectColumns = [];
+    const groupColumns = [];
+    const orderClause = intent.grain === "daily" ? "ORDER BY stat_date" : "ORDER BY roi DESC";
+    const limit = intent.grain === "daily" ? 100 : 50;
+    if (intent.grain === "daily" && best.dateColumn) {
+      selectColumns.push(`\`${best.dateColumn}\` AS stat_date`);
+      groupColumns.push("stat_date");
+    }
+    if (best.dimensionColumn) {
+      selectColumns.push(`\`${best.dimensionColumn}\``);
+      groupColumns.push(`\`${best.dimensionColumn}\``);
+    }
+    selectColumns.push(`SUM(\`${best.revenueColumn}\`) AS gmv`);
+    selectColumns.push(`SUM(\`${best.spendColumn}\`) AS marketing_spend`);
+    selectColumns.push(`CASE WHEN SUM(\`${best.spendColumn}\`) = 0 THEN 0 ELSE SUM(\`${best.revenueColumn}\`) / SUM(\`${best.spendColumn}\`) END AS roi`);
+
+    const fullTable = `\`${best.table.schema_name}\`.\`${best.table.table_name}\``;
+    const whereClause =
+      intent.days && best.dateColumn
+        ? [`WHERE \`${best.dateColumn}\` BETWEEN DATE_SUB('${intent.referenceDate}', INTERVAL ${Math.max(0, intent.days - 1)} DAY) AND '${intent.referenceDate}'`]
+        : [];
+    const groupClause = groupColumns.length ? [`GROUP BY ${groupColumns.join(", ")}`] : [];
+    const sql = [
+      `SELECT ${selectColumns.join(", ")}`,
+      `FROM ${fullTable}`,
+      ...whereClause,
+      ...groupClause,
+      orderClause,
+      `LIMIT ${limit}`
+    ].join("\n");
+
+    const grainLabel =
+      intent.grain === "daily"
+        ? "每日"
+        : intent.dimension
+        ? `按${intent.dimension.label}`
+        : "整体";
+    const timeWindow = intent.days && best.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${best.dateColumn}` : "";
+
+    return {
+      kind: "marketing_roi",
+      sql,
+      explanation: `识别为营销 ROI ${grainLabel}分析，优先使用 ${best.table.schema_name}.${best.table.table_name}，以 SUM(${best.revenueColumn}) / SUM(${best.spendColumn}) 计算加权 ROI${timeWindow}。`,
+      warnings: ["已使用内置语义 planner 生成 SQL，避免直接汇总预计算 ROI 导致口径失真。"]
+    };
   }
 
   function chooseDailyMetricPlan(question, intent) {
@@ -229,6 +316,12 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
   };
 }
 
+function detectMarketingRoiDimension(question) {
+  if (/活动|campaign/i.test(question)) return { kind: "campaign", label: "活动" };
+  if (/渠道|channel|来源/i.test(question)) return { kind: "channel", label: "渠道" };
+  return null;
+}
+
 function detectBreakdownDimension(question) {
   if (/渠道|channel/i.test(question)) return { kind: "channel", label: "渠道" };
   if (/品类|类目|分类|category/i.test(question)) return { kind: "category", label: "品类" };
@@ -238,6 +331,35 @@ function detectBreakdownDimension(question) {
   if (/门店|店铺|store|shop/i.test(question)) return { kind: "store", label: "门店" };
   if (/用户分层|会员等级|segment|tier|level/i.test(question)) return { kind: "segment", label: "用户分层" };
   return null;
+}
+
+function scoreMarketingRoiTable(table, intent) {
+  const spendColumn = chooseMarketingSpendColumn(table.columns);
+  const revenueColumn = chooseMarketingRevenueColumn(table.columns);
+  const dateColumn = chooseDateColumn(table.columns);
+  const dimensionColumn = intent.dimension ? chooseMarketingRoiDimensionColumn(table.columns, intent.dimension) : null;
+  if (!spendColumn || !revenueColumn) return -20;
+  if ((intent.days || intent.grain === "daily") && !dateColumn) return -20;
+  if (intent.dimension && !dimensionColumn) return -20;
+
+  const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
+  const doc = tableDocumentForScore(table).toLowerCase();
+  let score = 0;
+  if (table.schema_name === "ads") score += 70;
+  if (table.schema_name === "dws") score += 45;
+  if (name.includes("ads_marketing_roi")) score += 230;
+  if (name.includes("marketing_roi")) score += 160;
+  if (name.includes("marketing_daily")) score += intent.dimension?.kind === "campaign" ? 160 : 95;
+  if (name.includes("dashboard_overview")) score += intent.dimension ? 15 : 70;
+  if (/marketing|营销|投放|广告/.test(doc)) score += 65;
+  if (/roi|投产比/.test(doc)) score += 55;
+  if (dateColumn?.name === "stat_date") score += 25;
+  if (spendColumn.name === "spend_amount") score += 40;
+  if (spendColumn.name === "marketing_spend") score += 30;
+  if (revenueColumn.name === "order_amount" || revenueColumn.name === "gmv") score += 38;
+  if (dimensionColumn?.name === "channel_name") score += intent.dimension?.kind === "channel" ? 50 : 12;
+  if (dimensionColumn?.name === "campaign_name") score += intent.dimension?.kind === "campaign" ? 50 : 0;
+  return score;
 }
 
 function scoreMetricDimensionTable(table, question, dimension, requiresDate) {
@@ -349,6 +471,72 @@ export function chooseDimensionColumn(columns, dimension) {
         if (name.includes("name")) score += 6;
         if (/date|time|日期|时间/.test(text)) score -= 35;
         if (/^id$|_id$/.test(name)) score -= 25;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseMarketingRoiDimensionColumn(columns, dimension) {
+  if (!dimension) return null;
+  const hintsByKind = {
+    channel: [/channel/i, /渠道|来源/],
+    campaign: [/campaign/i, /活动|投放计划/]
+  };
+  const hints = hintsByKind[dimension.kind] ?? [];
+  return (
+    columns
+      .filter((column) => !/int|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`;
+        const name = column.name.toLowerCase();
+        let score = 0;
+        hints.forEach((hint, index) => {
+          if (hint.test(text)) score += 45 - index * 5;
+        });
+        if (name === `${dimension.kind}_name` || name === dimension.kind) score += 20;
+        if (name.includes("name")) score += 6;
+        if (/date|time|日期|时间/.test(text)) score -= 35;
+        if (/^id$|_id$/.test(name)) score -= 25;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseMarketingSpendColumn(columns) {
+  return (
+    columns
+      .filter((column) => /int|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        let score = 0;
+        if (column.name === "spend_amount") score += 80;
+        if (column.name === "marketing_spend") score += 70;
+        if (/spend|cost|expense|花费|消耗|成本|营销花费|投放花费/.test(text)) score += 45;
+        if (/refund|gmv|order|actual|revenue|click|impression|退款|订单|销售|曝光|点击/.test(text)) score -= 35;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseMarketingRevenueColumn(columns) {
+  return (
+    columns
+      .filter((column) => /int|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        const name = column.name.toLowerCase();
+        let score = 0;
+        if (name === "gmv") score += 85;
+        if (name === "order_amount") score += 78;
+        if (name === "actual_amount") score += 74;
+        if (/gmv|order_amount|actual_amount|pay_amount|revenue|sales|销售额|交易额|成交额|实付/.test(text)) score += 42;
+        if (/spend|cost|expense|refund|click|impression|roi|花费|消耗|成本|退款|点击|曝光/.test(text)) score -= 60;
         return { column, score };
       })
       .filter((item) => item.score > 0)

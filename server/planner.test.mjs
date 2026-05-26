@@ -39,6 +39,20 @@ const tables = [
     ]
   },
   {
+    schema_name: "ads",
+    table_name: "ads_marketing_roi",
+    table_comment: "营销渠道 ROI",
+    columns: [
+      { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+      { name: "channel_name", data_type: "varchar", comment: "投放渠道", sample_values: ["APP"] },
+      { name: "spend_amount", data_type: "decimal", comment: "投放花费", sample_values: [] },
+      { name: "impressions", data_type: "bigint", comment: "曝光", sample_values: [] },
+      { name: "clicks", data_type: "bigint", comment: "点击", sample_values: [] },
+      { name: "order_amount", data_type: "decimal", comment: "GMV", sample_values: [] },
+      { name: "roi", data_type: "decimal", comment: "ROI", sample_values: [] }
+    ]
+  },
+  {
     schema_name: "dws",
     table_name: "dws_product_daily",
     table_comment: "",
@@ -128,6 +142,38 @@ test("channel order amount breakdown keeps raw order amount metric", () => {
   assert.match(plan.sql, /SELECT `channel_name`, SUM\(`order_amount`\) AS order_amount/);
   assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
   assert.match(plan.explanation, /订单金额按渠道拆分/);
+});
+
+test("marketing ROI by channel uses weighted revenue over spend", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各渠道ROI排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `channel_name`, SUM\(`order_amount`\) AS gmv, SUM\(`spend_amount`\) AS marketing_spend/);
+  assert.match(plan.sql, /CASE WHEN SUM\(`spend_amount`\) = 0 THEN 0 ELSE SUM\(`order_amount`\) \/ SUM\(`spend_amount`\) END AS roi/);
+  assert.match(plan.sql, /FROM `ads`\.`ads_marketing_roi`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY `channel_name`/);
+  assert.match(plan.sql, /ORDER BY roi DESC/);
+  assert.doesNotMatch(plan.sql, /SUM\(`roi`\)/);
+});
+
+test("marketing ROI daily trend aggregates spend and revenue by date", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天每天营销ROI趋势");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `stat_date` AS stat_date, SUM\(`order_amount`\) AS gmv, SUM\(`spend_amount`\) AS marketing_spend/);
+  assert.match(plan.sql, /FROM `ads`\.`ads_marketing_roi`/);
+  assert.match(plan.sql, /GROUP BY stat_date/);
+  assert.match(plan.sql, /ORDER BY stat_date/);
+  assert.doesNotMatch(plan.sql, /SUM\(`roi`\)/);
+});
+
+test("intent scoring ranks marketing ROI table for ROI questions", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const intent = planner.classifyIntent("最近30天各渠道ROI排名");
+  const roiScore = planner.scoreTableForIntent(tables[3], "最近30天各渠道ROI排名", intent);
+  const orderDailyScore = planner.scoreTableForIntent(tables[1], "最近30天各渠道ROI排名", intent);
+  assert.ok(roiScore > orderDailyScore);
 });
 
 test("brand GMV breakdown requires a brand column instead of falling back to channel", () => {
