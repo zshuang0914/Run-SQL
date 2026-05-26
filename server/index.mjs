@@ -10,14 +10,14 @@ import { createPlanner } from "./planner.mjs";
 import { analyzePromptSafety, ensureLimit, validateReadOnlySql, validateSqlAgainstCatalog } from "./security.mjs";
 
 export const app = express();
-const port = Number(process.env.API_PORT ?? 8000);
+const port = Number(process.env.API_PORT ?? 8001);
 const dataDir = process.env.NL2SQL_DATA_DIR ?? path.join(process.cwd(), "server", "data");
 const catalogPath = path.join(dataDir, "catalog.json");
 const auditPath = path.join(dataDir, "audit.jsonl");
 const maxResultRows = Number(process.env.MAX_RESULT_ROWS ?? 500);
 
 const defaultTerms = [
-  "GMV: 商品交易总额，通常使用订单金额或支付金额求和，例如 SUM(order_amount) 或 SUM(actual_amount)。",
+  "GMV: 商品交易总额，默认优先使用实付金额求和，例如 SUM(actual_amount)；只有缺少实付字段时才退回订单金额。",
   "客单价: 平均每单消费金额，通常是 SUM(actual_amount) / COUNT(DISTINCT order_id)。",
   "日活: 每日活跃用户数，通常按日期 COUNT(DISTINCT user_id)。",
   "转化率: 目标事件用户数或订单数 / 基础访问用户数。",

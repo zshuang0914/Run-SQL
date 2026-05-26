@@ -39,12 +39,13 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const days = dayMatch ? Number(dayMatch[1]) : /近\s*30\s*天|30d/i.test(question) ? 30 : null;
     const isDaily = /每天|每日|按天|日趋势|趋势|daily/i.test(question);
     const wantsOrderAmount = /订单金额|下单金额|成交金额|交易金额|销售额|gmv/i.test(question);
+    const metricConcept = /gmv|成交金额|交易金额|销售额|支付金额|实付/i.test(question) ? "actual_amount" : "order_amount";
     const wantsCategory = /品类|类目|分类|category/i.test(question);
     const wantsRanking = /排名|排行|top\s*\d*|最高|最多/i.test(question);
     if (wantsCategory && wantsRanking && wantsOrderAmount) {
       return {
         kind: "category_metric_ranking",
-        metricConcept: "order_amount",
+        metricConcept,
         days,
         referenceDate: days ? parseReferenceDate(question) : null
       };
@@ -53,7 +54,7 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       return {
         kind: "daily_metric",
         days,
-        metricConcept: "order_amount",
+        metricConcept,
         referenceDate: parseReferenceDate(question)
       };
     }
@@ -92,8 +93,9 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const endDate = intent.referenceDate;
     const startOffset = Math.max(0, intent.days - 1);
     const fullTable = `\`${best.table.schema_name}\`.\`${best.table.table_name}\``;
+    const alias = intent.metricConcept === "actual_amount" ? "gmv" : "order_amount";
     const sql = [
-      `SELECT \`${best.dateColumn}\` AS stat_date, SUM(\`${best.metricColumn}\`) AS order_amount`,
+      `SELECT \`${best.dateColumn}\` AS stat_date, SUM(\`${best.metricColumn}\`) AS ${alias}`,
       `FROM ${fullTable}`,
       `WHERE \`${best.dateColumn}\` BETWEEN DATE_SUB('${endDate}', INTERVAL ${startOffset} DAY) AND '${endDate}'`,
       "GROUP BY stat_date",
@@ -104,7 +106,7 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     return {
       kind: "daily_metric",
       sql,
-      explanation: `识别为最近 ${intent.days} 天每日订单金额趋势，优先使用日汇总表 ${best.table.schema_name}.${best.table.table_name}，日期字段 ${best.dateColumn}，指标字段 ${best.metricColumn}。`,
+      explanation: `识别为最近 ${intent.days} 天每日${alias === "gmv" ? "GMV" : "订单金额"}趋势，优先使用日汇总表 ${best.table.schema_name}.${best.table.table_name}，日期字段 ${best.dateColumn}，指标字段 ${best.metricColumn}。`,
       warnings: ["已使用内置语义 planner 生成 SQL，以保证关键指标口径稳定。"]
     };
   }
@@ -129,7 +131,7 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const best = candidates[0];
     if (!best || best.score < 20) return null;
 
-    const alias = intent.metricConcept === "order_amount" ? "gmv" : "metric";
+    const alias = intent.metricConcept === "actual_amount" ? "gmv" : "order_amount";
     const fullTable = `\`${best.table.schema_name}\`.\`${best.table.table_name}\``;
     const whereClause =
       intent.days && best.dateColumn
@@ -143,12 +145,13 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       `ORDER BY ${alias} DESC`,
       "LIMIT 50"
     ].join("\n");
+    const metricLabel = alias === "gmv" ? "GMV" : "订单金额";
     const timeWindow = intent.days && best.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${best.dateColumn}` : "";
 
     return {
       kind: "category_metric_ranking",
       sql,
-      explanation: `识别为品类 GMV 排名，优先使用品类订单汇总表 ${best.table.schema_name}.${best.table.table_name}，品类字段 ${best.categoryColumn}，指标字段 ${best.metricColumn}${timeWindow}。`,
+      explanation: `识别为品类${metricLabel}排名，优先使用品类订单汇总表 ${best.table.schema_name}.${best.table.table_name}，品类字段 ${best.categoryColumn}，指标字段 ${best.metricColumn}${timeWindow}。`,
       warnings: ["已使用内置语义 planner 生成 SQL，以保证关键指标口径稳定。"]
     };
   }
@@ -228,8 +231,10 @@ export function chooseDateColumn(columns) {
 
 export function chooseMetricColumn(columns, question) {
   const numericColumns = columns.filter((col) => /int|decimal|double|float/i.test(col.data_type));
-  const metricHints = /gmv|金额|销售|交易|支付|收入|营收/i.test(question)
-    ? ["gmv", "order_amount", "actual_amount", "pay_amount", "amount", "metric_value", "sales", "pay", "revenue", "price"]
+  const metricHints = /gmv|成交金额|交易金额|销售额|支付金额|实付/i.test(question)
+    ? ["actual_amount", "pay_amount", "gmv", "order_amount", "amount", "metric_value", "sales", "pay", "revenue", "price"]
+    : /金额|收入|营收/i.test(question)
+    ? ["order_amount", "actual_amount", "pay_amount", "amount", "metric_value", "sales", "pay", "revenue", "price"]
     : ["metric_value", "amount", "count", "num", "qty"];
   return (
     numericColumns

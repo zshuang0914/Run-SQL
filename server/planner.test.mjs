@@ -20,6 +20,7 @@ const tables = [
     columns: [
       { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
       { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+      { name: "actual_amount", data_type: "decimal", comment: "实付GMV", sample_values: [] },
       { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
     ]
   },
@@ -32,6 +33,7 @@ const tables = [
       { name: "category_l1", data_type: "varchar", comment: "一级品类", sample_values: [] },
       { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
       { name: "discount_amount", data_type: "decimal", comment: "优惠金额", sample_values: [] },
+      { name: "actual_amount", data_type: "decimal", comment: "实付金额", sample_values: [] },
       { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
     ]
   }
@@ -51,6 +53,15 @@ test("daily order amount trend uses dws daily aggregate table", () => {
   assert.doesNotMatch(plan.sql, /lifetime_orders|amount_30d|dwb_user_wide/);
 });
 
+test("daily GMV trend uses actual paid amount when available", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，我想看最近30天每天GMV趋势");
+  assert.ok(plan);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.sql, /SUM\(`actual_amount`\) AS gmv/);
+  assert.doesNotMatch(plan.sql, /SUM\(`order_amount`\) AS gmv/);
+});
+
 test("intent scoring ranks order daily above user wide", () => {
   const planner = createPlanner({ catalog: { tables }, tableDocument });
   const intent = planner.classifyIntent("最近30天每天订单金额趋势");
@@ -65,8 +76,17 @@ test("category GMV ranking uses category order aggregate table", () => {
   assert.ok(plan);
   assert.match(plan.sql, /FROM `dws`\.`dws_order_category_daily`/);
   assert.match(plan.sql, /`category_l1`/);
-  assert.match(plan.sql, /SUM\(`order_amount`\) AS gmv/);
+  assert.match(plan.sql, /SUM\(`actual_amount`\) AS gmv/);
   assert.doesNotMatch(plan.sql, /dwb_product_wide|revenue_30d/);
+});
+
+test("category order amount ranking keeps raw order amount metric", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("各品类订单金额排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_category_daily`/);
+  assert.match(plan.sql, /SUM\(`order_amount`\) AS order_amount/);
+  assert.match(plan.explanation, /品类订单金额排名/);
 });
 
 test("category GMV ranking honors explicit recent-days window", () => {

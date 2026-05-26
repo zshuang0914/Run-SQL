@@ -9,7 +9,7 @@ The query planner includes two pre-generation guards:
 
 生成 SQL 在到达 StarRocks 前还会经过两道确定性执行闸门：read-only SQL guard 拦截写入、变更和多语句提交；schema-aware catalog guard 拦截 loaded catalog 中不存在的表或字段引用。如果 catalog 为空，schema guard 会跳过阻断，确保初始化和 `SHOW DATABASES` smoke check 仍可执行。
 
-内置 semantic planner 会优先接管高频关键口径，避免 LLM 在明确的业务问题上漂移到空宽表或错误字段。例如最近 N 天每日 GMV 趋势会固定使用订单日汇总表、显式日期窗口和金额字段；品类 GMV 排名会优先使用有数据的品类订单汇总表，并在用户给出最近 N 天时保留同样的日期窗口。
+内置 semantic planner 会优先接管高频关键口径，避免 LLM 在明确的业务问题上漂移到空宽表或错误字段。例如最近 N 天每日 GMV 趋势会固定使用订单日汇总表、显式日期窗口，并优先使用实付口径 `actual_amount AS gmv`；如果用户明确询问“订单金额”，则保留原始下单口径 `order_amount`。品类 GMV 排名会优先使用有数据的品类订单汇总表，并在用户给出最近 N 天时保留同样的日期窗口。
 
 后端通过进程内 handler 暴露 `/api/query` 契约，测试可以在不绑定 localhost、不连接 StarRocks 的情况下验证 blocked、clarify 和 planned-data 响应。
 
@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The Vite dev server proxies API requests to the NL2SQL API on http://localhost:8000.
+Open http://localhost:5173. The Vite dev server proxies API requests to the NL2SQL API on http://localhost:8001.
 
 ## LLM Configuration
 
@@ -55,3 +55,15 @@ STARROCKS_DATABASE=
 ```
 
 Use `POST /api/catalog/refresh` or the UI refresh button after schema changes.
+
+## Demo Warehouse Rebuild
+
+如果 StarRocks 里的演示数据需要重建，可以运行：
+
+```bash
+npm run db:rebuild-demo
+```
+
+该命令会清理并重建 `ods`、`dim`、`dwd`、`dwb`、`dws`、`ads` 六层演示库。只有 ODS 层由脚本随机生成原始用户、商品、订单、支付、退款、行为、投放和库存数据；后续 `dim/dwd/dwb/dws/ads` 全部通过 StarRocks SQL 从上游层加工得到，保证指标能沿着 ODS -> DWD -> DWS -> ADS 追溯。
+
+安全约束：脚本只重建上述演示库，不会读取或输出本地 `.env`；在 `NODE_ENV=production` 下会拒绝执行，除非显式追加 `--allow-production`；当 `STARROCKS_HOST` 不是 `localhost`、`127.0.0.1` 或 `::1` 时也会拒绝执行，除非显式追加 `--allow-remote`。
