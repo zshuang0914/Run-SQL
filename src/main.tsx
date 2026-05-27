@@ -468,11 +468,11 @@ function App() {
           )}
           <div>
             <h1>Run SQL</h1>
-            <p>Ask data questions. If the request is ambiguous, the app will ask for the missing metric or time range first.</p>
+            <p>用自然语言提问；系统会先补齐口径，再生成只读 SQL。</p>
           </div>
           <div className="guard-pill">
             <ShieldCheck size={16} />
-            Read-only
+            只读网关
           </div>
         </header>
 
@@ -519,7 +519,7 @@ function App() {
               {isRunning ? <Loader2 className="spin" size={18} /> : <SendHorizontal size={18} />}
             </button>
           </div>
-          <p className="composer-note">SQL is generated only after the question is specific enough, then executed through the read-only gateway.</p>
+          <p className="composer-note">问题足够明确后才会生成 SQL，并通过只读网关执行。</p>
         </footer>
       </section>
     </main>
@@ -591,17 +591,17 @@ function AnswerArtifacts({
   );
 
   const tabs = [
-    { id: "chart", label: "Chart", icon: <BarChart3 size={15} />, disabled: response.chart.type === "none" },
-    { id: "table", label: "Table", icon: <Table2 size={15} />, disabled: !response.result },
+    { id: "chart", label: "图表", icon: <BarChart3 size={15} />, disabled: response.chart.type === "none" },
+    { id: "table", label: "表格", icon: <Table2 size={15} />, disabled: !response.result },
     { id: "sql", label: "SQL", icon: <TerminalSquare size={15} />, disabled: false },
-    { id: "context", label: "Context", icon: <Database size={15} />, disabled: false }
+    { id: "context", label: "上下文", icon: <Database size={15} />, disabled: false }
   ] as const;
 
   return (
     <div className="artifact">
       <div className="artifact-summary">
-        <span>{response.result ? `${response.result.row_count} rows` : "No rows"}</span>
-        <span>{Math.round(response.context.confidence * 100)}% schema match</span>
+        <span>{response.result ? `${response.result.row_count} 行` : "无结果"}</span>
+        <span>Schema 匹配 {Math.round(response.context.confidence * 100)}%</span>
         {response.result && <span>{response.result.elapsed_ms} ms</span>}
       </div>
 
@@ -666,7 +666,7 @@ function SqlBlock({ sql }: { sql: string }) {
     <div className="sql-artifact">
       <button onClick={copySql}>
         <Copy size={14} />
-        {copied ? "Copied" : "Copy"}
+        {copied ? "已复制" : "复制"}
       </button>
       <pre>{sql || "No SQL generated."}</pre>
     </div>
