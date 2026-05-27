@@ -21,6 +21,7 @@ const tables = [
       { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
       { name: "channel_name", data_type: "varchar", comment: "渠道名称", sample_values: ["APP", "Web"] },
       { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+      { name: "paid_order_count", data_type: "bigint", comment: "支付订单数", sample_values: [] },
       { name: "actual_amount", data_type: "decimal", comment: "实付GMV", sample_values: [] },
       { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] },
       { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] }
@@ -198,6 +199,54 @@ test("intent scoring ranks marketing ROI table for ROI questions", () => {
   const roiScore = planner.scoreTableForIntent(roiTable, "最近30天各渠道ROI排名", intent);
   const orderDailyScore = planner.scoreTableForIntent(orderDailyTable, "最近30天各渠道ROI排名", intent);
   assert.ok(roiScore > orderDailyScore);
+});
+
+test("daily average order value trend uses paid GMV over paid orders", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天每天客单价趋势");
+  assert.ok(plan);
+  assert.equal(plan.kind, "average_order_value");
+  assert.match(plan.sql, /SELECT `stat_date` AS stat_date, SUM\(`actual_amount`\) AS aov_amount, SUM\(`paid_order_count`\) AS order_count/);
+  assert.match(plan.sql, /CASE WHEN SUM\(`paid_order_count`\) = 0 THEN 0 ELSE SUM\(`actual_amount`\) \/ SUM\(`paid_order_count`\) END AS avg_order_value/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY stat_date/);
+  assert.match(plan.sql, /ORDER BY stat_date/);
+  assert.doesNotMatch(plan.sql, /avg_customer_value|buyer_count|user_count/);
+});
+
+test("channel average order value ranking recomputes weighted AOV", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各渠道客单价排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `channel_name`, SUM\(`actual_amount`\) AS aov_amount, SUM\(`paid_order_count`\) AS order_count/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.sql, /GROUP BY `channel_name`/);
+  assert.match(plan.sql, /ORDER BY avg_order_value DESC/);
+  assert.doesNotMatch(plan.sql, /AVG\(|avg_customer_value|buyer_count|user_count/);
+});
+
+test("category average order value ranking uses category order aggregate denominator", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各品类客单价排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `category_l1`, SUM\(`actual_amount`\) AS aov_amount, SUM\(`order_count`\) AS order_count/);
+  assert.match(plan.sql, /CASE WHEN SUM\(`order_count`\) = 0 THEN 0 ELSE SUM\(`actual_amount`\) \/ SUM\(`order_count`\) END AS avg_order_value/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_category_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY `category_l1`/);
+  assert.doesNotMatch(plan.sql, /SUM\(`buyer_count`\)|SUM\(`user_count`\)|avg_customer_value/);
+});
+
+test("city average order value uses distinct order denominator on order fact table", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各城市客单价排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `city`, SUM\(`actual_amount`\) AS aov_amount, COUNT\(DISTINCT `order_id`\) AS order_count/);
+  assert.match(plan.sql, /CASE WHEN COUNT\(DISTINCT `order_id`\) = 0 THEN 0 ELSE SUM\(`actual_amount`\) \/ COUNT\(DISTINCT `order_id`\) END AS avg_order_value/);
+  assert.match(plan.sql, /FROM `dwd`\.`dwd_order_fact`/);
+  assert.match(plan.sql, /GROUP BY `city`/);
+  assert.doesNotMatch(plan.sql, /buyer_count|user_count/);
 });
 
 test("daily amount refund rate uses refund amount over paid GMV", () => {

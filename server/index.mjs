@@ -18,7 +18,7 @@ const maxResultRows = Number(process.env.MAX_RESULT_ROWS ?? 500);
 
 const defaultTerms = [
   "GMV: 商品交易总额，默认优先使用实付金额求和，例如 SUM(actual_amount)；只有缺少实付字段时才退回订单金额。",
-  "客单价: 平均每单消费金额，通常是 SUM(actual_amount) / COUNT(DISTINCT order_id)。",
+  "客单价: 平均每单消费金额，明细表通常是 SUM(actual_amount) / COUNT(DISTINCT order_id)，汇总表使用 SUM(actual_amount 或 GMV) / SUM(paid_order_count 或 order_count)。",
   "日活: 每日活跃用户数，通常按日期 COUNT(DISTINCT user_id)。",
   "转化率: 目标事件用户数或订单数 / 基础访问用户数。",
   "退款率: 默认金额退款率使用 SUM(refund_amount) / SUM(actual_amount 或 GMV)；用户明确询问订单退款率时使用退款订单数 / 总订单数。"

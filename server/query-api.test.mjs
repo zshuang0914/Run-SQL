@@ -37,6 +37,7 @@ const fixtureCatalog = {
         { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
         { name: "channel_name", data_type: "varchar", comment: "渠道名称", sample_values: ["APP", "Web"] },
         { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+        { name: "paid_order_count", data_type: "bigint", comment: "支付订单数", sample_values: [] },
         { name: "actual_amount", data_type: "decimal", comment: "实付GMV", sample_values: [] },
         { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] },
         { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] }
@@ -294,6 +295,59 @@ test("query contract plans daily marketing ROI trend without summing ROI", async
   assert.match(response.body.sql, /GROUP BY stat_date/);
   assert.match(response.body.sql, /ORDER BY stat_date/);
   assert.doesNotMatch(response.body.sql, /SUM\(`roi`\)/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans daily average order value with paid order denominator", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天每天客单价趋势",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `stat_date` AS stat_date, SUM\(`actual_amount`\) AS aov_amount, SUM\(`paid_order_count`\) AS order_count/);
+  assert.match(response.body.sql, /CASE WHEN SUM\(`paid_order_count`\) = 0 THEN 0 ELSE SUM\(`actual_amount`\) \/ SUM\(`paid_order_count`\) END AS avg_order_value/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /GROUP BY stat_date/);
+  assert.doesNotMatch(response.body.sql, /avg_customer_value|buyer_count|user_count/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans channel average order value ranking", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各渠道客单价排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `channel_name`, SUM\(`actual_amount`\) AS aov_amount, SUM\(`paid_order_count`\) AS order_count/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /GROUP BY `channel_name`/);
+  assert.match(response.body.sql, /ORDER BY avg_order_value DESC/);
+  assert.doesNotMatch(response.body.sql, /AVG\(|avg_customer_value|buyer_count|user_count/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans category average order value ranking", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各品类客单价排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `category_l1`, SUM\(`actual_amount`\) AS aov_amount, SUM\(`order_count`\) AS order_count/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_category_daily`/);
+  assert.match(response.body.sql, /GROUP BY `category_l1`/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`buyer_count`\)|SUM\(`user_count`\)|avg_customer_value/);
   assert.equal(response.body.diagnostics.decision, "planned");
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });
