@@ -70,6 +70,21 @@ const tables = [
   },
   {
     schema_name: "dws",
+    table_name: "dws_marketing_daily",
+    table_comment: "营销活动每日汇总",
+    columns: [
+      { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+      { name: "channel_name", data_type: "varchar", comment: "投放渠道", sample_values: ["APP"] },
+      { name: "campaign_name", data_type: "varchar", comment: "活动名称", sample_values: ["开学季"] },
+      { name: "spend_amount", data_type: "decimal", comment: "投放花费", sample_values: [] },
+      { name: "impressions", data_type: "bigint", comment: "曝光次数", sample_values: [] },
+      { name: "clicks", data_type: "bigint", comment: "点击次数", sample_values: [] },
+      { name: "order_amount", data_type: "decimal", comment: "渠道GMV", sample_values: [] },
+      { name: "buyer_count", data_type: "bigint", comment: "购买用户数", sample_values: [] }
+    ]
+  },
+  {
+    schema_name: "dws",
     table_name: "dws_product_daily",
     table_comment: "",
     columns: [
@@ -189,6 +204,29 @@ test("marketing ROI daily trend aggregates spend and revenue by date", () => {
   assert.match(plan.sql, /GROUP BY stat_date/);
   assert.match(plan.sql, /ORDER BY stat_date/);
   assert.doesNotMatch(plan.sql, /SUM\(`roi`\)/);
+});
+
+test("complex marketing activity analysis is not hijacked by average order value planner", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const question = `今天是5月26号，请分析最近30天各营销活动的投入产出表现：
+1. 每个活动带来的曝光、点击、下单用户、订单金额、ROI；
+2. 这些订单主要来自哪些品类；
+3. 这些下单用户里新用户占比、支付转化率和客单价分别是多少；
+4. 找出 ROI 高但新客转化差的活动，以及 ROI 低但带来高价值用户的活动。`;
+  const intent = planner.classifyIntent(question);
+  const plan = planner.planSemanticSql(question);
+
+  assert.equal(intent.kind, "marketing_roi");
+  assert.equal(intent.dimension?.kind, "campaign");
+  assert.ok(plan);
+  assert.equal(plan.kind, "marketing_roi");
+  assert.match(plan.sql, /SELECT `campaign_name`, SUM\(`impressions`\) AS impressions, SUM\(`clicks`\) AS clicks, SUM\(`buyer_count`\) AS order_users/);
+  assert.match(plan.sql, /SUM\(`order_amount`\) AS gmv, SUM\(`spend_amount`\) AS marketing_spend/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_marketing_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY `campaign_name`/);
+  assert.doesNotMatch(plan.sql, /avg_order_value|dws_order_category_daily/);
+  assert.ok(plan.warnings.some((warning) => warning.includes("活动级订单/用户/品类归因字段")));
 });
 
 test("intent scoring ranks marketing ROI table for ROI questions", () => {

@@ -62,13 +62,13 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const metricConcept = /gmv|成交金额|交易金额|销售额|支付金额|实付/i.test(question) ? "actual_amount" : "order_amount";
     const wantsCategory = /品类|类目|分类|category/i.test(question);
     const wantsRanking = /排名|排行|top\s*\d*|最高|最多/i.test(question);
-    const wantsMarketingRoi = /roi|roas|投产比|营销.*回报|投放.*回报|广告.*回报|营销.*效率|投放.*效率/i.test(question);
+    const wantsMarketingRoi = /roi|roas|投产比|投入产出|营销.*回报|投放.*回报|广告.*回报|营销.*效率|投放.*效率/i.test(question);
     const wantsRefundRate = /退款率|退货率|退单率|退款.*占比|refund[_\s-]*rate|return[_\s-]*rate/i.test(question);
     const wantsAverageOrderValue = /客单价|平均客单价|平均订单金额|单均金额|笔单价|aov|average\s+order\s+value|avg(?:erage)?\s+order/i.test(question);
     const marketingDimension = detectMarketingRoiDimension(question);
     const dimension = detectBreakdownDimension(question);
     const wantsBreakdown = /拆分|分布|占比|结构|按.+?(?:看|统计|分析|拆分|分布|排名|排行)?|各(?:渠道|品类|类目|分类|品牌|城市|省份|地区|门店|店铺|用户分层|会员等级)|by\s+[a-z_]+/i.test(question);
-    if (wantsAverageOrderValue) {
+    if (wantsAverageOrderValue && shouldUseAverageOrderValuePlanner(question, { wantsMarketingRoi })) {
       return {
         kind: "average_order_value",
         days,
@@ -326,13 +326,19 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     };
   }
 
-  function chooseMarketingRoiPlan(_question, intent) {
+  function chooseMarketingRoiPlan(question, intent) {
+    const wantsImpressions = /曝光|impressions?/i.test(question);
+    const wantsClicks = /点击|clicks?/i.test(question);
+    const wantsOrderUsers = /下单用户|购买用户|买家|buyer/i.test(question);
     const candidates = getCatalog().tables
       .map((table) => {
         const dateColumn = chooseDateColumn(table.columns);
         const dimensionColumn = intent.dimension ? chooseMarketingRoiDimensionColumn(table.columns, intent.dimension) : null;
         const spendColumn = chooseMarketingSpendColumn(table.columns);
         const revenueColumn = chooseMarketingRevenueColumn(table.columns);
+        const impressionsColumn = wantsImpressions ? chooseMarketingImpressionsColumn(table.columns) : null;
+        const clicksColumn = wantsClicks ? chooseMarketingClicksColumn(table.columns) : null;
+        const orderUsersColumn = wantsOrderUsers ? chooseMarketingOrderUsersColumn(table.columns) : null;
         if (!spendColumn || !revenueColumn) return null;
         if ((intent.days || intent.grain === "daily") && !dateColumn) return null;
         if (intent.dimension && !dimensionColumn) return null;
@@ -342,6 +348,9 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
           dimensionColumn: dimensionColumn?.name ?? null,
           spendColumn: spendColumn.name,
           revenueColumn: revenueColumn.name,
+          impressionsColumn: impressionsColumn?.name ?? null,
+          clicksColumn: clicksColumn?.name ?? null,
+          orderUsersColumn: orderUsersColumn?.name ?? null,
           score: scoreMarketingRoiTable(table, intent)
         };
       })
@@ -362,6 +371,9 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       selectColumns.push(`\`${best.dimensionColumn}\``);
       groupColumns.push(`\`${best.dimensionColumn}\``);
     }
+    if (best.impressionsColumn) selectColumns.push(`SUM(\`${best.impressionsColumn}\`) AS impressions`);
+    if (best.clicksColumn) selectColumns.push(`SUM(\`${best.clicksColumn}\`) AS clicks`);
+    if (best.orderUsersColumn) selectColumns.push(`SUM(\`${best.orderUsersColumn}\`) AS order_users`);
     selectColumns.push(`SUM(\`${best.revenueColumn}\`) AS gmv`);
     selectColumns.push(`SUM(\`${best.spendColumn}\`) AS marketing_spend`);
     selectColumns.push(`CASE WHEN SUM(\`${best.spendColumn}\`) = 0 THEN 0 ELSE SUM(\`${best.revenueColumn}\`) / SUM(\`${best.spendColumn}\`) END AS roi`);
@@ -388,12 +400,17 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
         ? `按${intent.dimension.label}`
         : "整体";
     const timeWindow = intent.days && best.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${best.dateColumn}` : "";
+    const warnings = ["已使用内置语义 planner 生成 SQL，避免直接汇总预计算 ROI 导致口径失真。"];
+    const unsupportedParts = detectUnsupportedMarketingAnalysisParts(question);
+    if (unsupportedParts.length) {
+      warnings.push(`当前 schema 缺少活动级订单/用户/品类归因字段，未生成 ${unsupportedParts.join("、")}，以避免误用客单价、新客或品类口径。`);
+    }
 
     return {
       kind: "marketing_roi",
       sql,
       explanation: `识别为营销 ROI ${grainLabel}分析，优先使用 ${best.table.schema_name}.${best.table.table_name}，以 SUM(${best.revenueColumn}) / SUM(${best.spendColumn}) 计算加权 ROI${timeWindow}。`,
-      warnings: ["已使用内置语义 planner 生成 SQL，避免直接汇总预计算 ROI 导致口径失真。"]
+      warnings
     };
   }
 
@@ -553,6 +570,34 @@ function detectMarketingRoiDimension(question) {
   if (/活动|campaign/i.test(question)) return { kind: "campaign", label: "活动" };
   if (/渠道|channel|来源/i.test(question)) return { kind: "channel", label: "渠道" };
   return null;
+}
+
+function shouldUseAverageOrderValuePlanner(question, { wantsMarketingRoi }) {
+  const marketingAnalysis = /营销|投放|广告|活动|campaign/i.test(question) || wantsMarketingRoi;
+  if (!marketingAnalysis) return true;
+  const hasNumberedRequirements = /(?:^|\n)\s*\d+[.、]/.test(question);
+  const metricSignals = [
+    /曝光|impressions?/i,
+    /点击|clicks?/i,
+    /下单用户|购买用户|买家|buyer/i,
+    /订单金额|gmv|order[_\s-]*amount/i,
+    /roi|roas|投产比|投入产出/i,
+    /新用户|新客|新增用户/i,
+    /支付转化|转化率/i,
+    /品类|类目|分类|category/i,
+    /高价值用户|价值用户/i
+  ].filter((pattern) => pattern.test(question)).length;
+  return !(wantsMarketingRoi || hasNumberedRequirements || metricSignals >= 3);
+}
+
+function detectUnsupportedMarketingAnalysisParts(question) {
+  const parts = [];
+  if (/品类|类目|分类|category/i.test(question)) parts.push("活动订单品类来源");
+  if (/新用户|新客|新增用户/i.test(question)) parts.push("活动新用户占比");
+  if (/支付转化|转化率/i.test(question)) parts.push("活动支付转化率");
+  if (/客单价|平均客单价|平均订单金额|单均金额|笔单价|aov|average\s+order\s+value/i.test(question)) parts.push("活动客单价");
+  if (/高价值用户|价值用户/i.test(question)) parts.push("活动高价值用户识别");
+  return parts;
 }
 
 function detectRefundRateBasis(question) {
@@ -791,10 +836,18 @@ export function chooseMarketingRoiDimensionColumn(columns, dimension) {
         const text = `${column.name} ${column.comment ?? ""}`;
         const name = column.name.toLowerCase();
         let score = 0;
+        let matchedDimension = false;
         hints.forEach((hint, index) => {
-          if (hint.test(text)) score += 45 - index * 5;
+          if (hint.test(text)) {
+            score += 45 - index * 5;
+            matchedDimension = true;
+          }
         });
-        if (name === `${dimension.kind}_name` || name === dimension.kind) score += 20;
+        if (name === `${dimension.kind}_name` || name === dimension.kind) {
+          score += 20;
+          matchedDimension = true;
+        }
+        if (!matchedDimension) return { column, score: 0 };
         if (name.includes("name")) score += 6;
         if (/date|time|日期|时间/.test(text)) score -= 35;
         if (/^id$|_id$/.test(name)) score -= 25;
@@ -836,6 +889,48 @@ export function chooseMarketingRevenueColumn(columns) {
         if (name === "actual_amount") score += 74;
         if (/gmv|order_amount|actual_amount|pay_amount|revenue|sales|销售额|交易额|成交额|实付/.test(text)) score += 42;
         if (/spend|cost|expense|refund|click|impression|roi|花费|消耗|成本|退款|点击|曝光/.test(text)) score -= 60;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseMarketingImpressionsColumn(columns) {
+  return chooseMarketingOptionalMetricColumn(columns, {
+    exactNames: ["impressions", "impression_count"],
+    positive: /impressions?|曝光|展现/,
+    negative: /click|点击|order|gmv|amount|spend|cost|buyer|user|点击|订单|金额|花费|成本|用户|买家/
+  });
+}
+
+export function chooseMarketingClicksColumn(columns) {
+  return chooseMarketingOptionalMetricColumn(columns, {
+    exactNames: ["clicks", "click_count"],
+    positive: /clicks?|点击/,
+    negative: /impression|曝光|order|gmv|amount|spend|cost|buyer|user|曝光|订单|金额|花费|成本|用户|买家/
+  });
+}
+
+export function chooseMarketingOrderUsersColumn(columns) {
+  return chooseMarketingOptionalMetricColumn(columns, {
+    exactNames: ["order_users", "buyer_count", "buyers"],
+    positive: /order_?users?|buyer|购买用户|下单用户|买家/,
+    negative: /active|new|register|click|impression|amount|spend|cost|活跃|新增|新客|注册|点击|曝光|金额|花费|成本/
+  });
+}
+
+function chooseMarketingOptionalMetricColumn(columns, { exactNames, positive, negative }) {
+  return (
+    columns
+      .filter((column) => /int|bigint|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        const name = column.name.toLowerCase();
+        let score = 0;
+        if (exactNames.includes(name)) score += 85;
+        if (positive.test(text)) score += 45;
+        if (negative.test(text)) score -= 45;
         return { column, score };
       })
       .filter((item) => item.score > 0)
