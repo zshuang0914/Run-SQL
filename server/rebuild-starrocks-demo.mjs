@@ -1107,6 +1107,7 @@ async function refreshCatalogFile() {
           "订单金额: 商品明细原始金额扣减优惠前的下单金额，可使用 SUM(order_amount) 或 SUM(original_amount)。",
           "实付金额: 用户成功支付的业务口径，通常使用 SUM(actual_amount)。",
           "退款金额: 成功退款金额，来自 ods_order_refund，经 dwd_refund_fact 汇总到 DWS/ADS。",
+          "退款率: 默认金额退款率使用 SUM(refund_amount) / SUM(actual_amount 或 GMV)；用户明确询问订单退款率时使用退款订单数 / 总订单数。",
           "品类 GMV: 来自 dws_order_category_daily，按 category_l1/category_l2 聚合。",
           "ROI: 营销渠道 GMV / 营销花费，来自 ads_marketing_roi。"
         ]

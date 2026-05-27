@@ -21,7 +21,7 @@ const defaultTerms = [
   "客单价: 平均每单消费金额，通常是 SUM(actual_amount) / COUNT(DISTINCT order_id)。",
   "日活: 每日活跃用户数，通常按日期 COUNT(DISTINCT user_id)。",
   "转化率: 目标事件用户数或订单数 / 基础访问用户数。",
-  "退款率: 退款订单数或退款金额 / 总订单数或总金额。"
+  "退款率: 默认金额退款率使用 SUM(refund_amount) / SUM(actual_amount 或 GMV)；用户明确询问订单退款率时使用退款订单数 / 总订单数。"
 ];
 
 function llmConfig() {

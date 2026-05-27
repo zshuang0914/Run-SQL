@@ -14,7 +14,8 @@ const { handleQuery, observabilityPayload, setCatalogForTests, summarizeAuditIte
 
 const fixtureCatalog = {
   terms: [
-    "GMV: 商品交易总额，本项目优先使用实付金额求和，例如 SUM(actual_amount)。"
+    "GMV: 商品交易总额，本项目优先使用实付金额求和，例如 SUM(actual_amount)。",
+    "退款率: 金额退款率默认使用 SUM(refund_amount) / SUM(actual_amount)，订单退款率使用退款订单数 / 订单数。"
   ],
   tables: [
     {
@@ -37,7 +38,8 @@ const fixtureCatalog = {
         { name: "channel_name", data_type: "varchar", comment: "渠道名称", sample_values: ["APP", "Web"] },
         { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
         { name: "actual_amount", data_type: "decimal", comment: "实付GMV", sample_values: [] },
-        { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
+        { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] },
+        { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] }
       ]
     },
     {
@@ -51,7 +53,21 @@ const fixtureCatalog = {
         { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
         { name: "discount_amount", data_type: "decimal", comment: "优惠金额", sample_values: [] },
         { name: "actual_amount", data_type: "decimal", comment: "实付金额", sample_values: [] },
-        { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
+        { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] },
+        { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] }
+      ]
+    },
+    {
+      schema_name: "ads",
+      table_name: "ads_category_analysis",
+      table_comment: "品类分析",
+      columns: [
+        { name: "category_l1", data_type: "varchar", comment: "一级品类", sample_values: ["手机数码"] },
+        { name: "category_l2", data_type: "varchar", comment: "二级品类", sample_values: [] },
+        { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+        { name: "order_amount", data_type: "decimal", comment: "GMV", sample_values: [] },
+        { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] },
+        { name: "refund_rate", data_type: "decimal", comment: "退款率", sample_values: [] }
       ]
     },
     {
@@ -85,12 +101,15 @@ const fixtureCatalog = {
       table_name: "dwd_order_fact",
       table_comment: "订单明细事实",
       columns: [
+        { name: "order_id", data_type: "varchar", comment: "订单ID", sample_values: [] },
         { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
         { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
         { name: "province", data_type: "varchar", comment: "省份", sample_values: ["浙江"] },
         { name: "city", data_type: "varchar", comment: "城市", sample_values: ["杭州"] },
         { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
-        { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+        { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] },
+        { name: "refund_amount", data_type: "decimal", comment: "成功退款金额", sample_values: [] },
+        { name: "is_refunded", data_type: "tinyint", comment: "是否发生成功退款", sample_values: [] }
       ]
     },
     {
@@ -98,11 +117,15 @@ const fixtureCatalog = {
       table_name: "dwb_order_wide",
       table_comment: "订单宽表",
       columns: [
+        { name: "order_id", data_type: "varchar", comment: "订单ID", sample_values: [] },
         { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
         { name: "user_level", data_type: "varchar", comment: "会员等级", sample_values: ["金卡"] },
         { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
+        { name: "primary_category_l1", data_type: "varchar", comment: "主品类", sample_values: ["手机数码"] },
         { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
-        { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+        { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] },
+        { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] },
+        { name: "is_refunded", data_type: "tinyint", comment: "是否退款", sample_values: [] }
       ]
     },
     {
@@ -271,6 +294,94 @@ test("query contract plans daily marketing ROI trend without summing ROI", async
   assert.match(response.body.sql, /GROUP BY stat_date/);
   assert.match(response.body.sql, /ORDER BY stat_date/);
   assert.doesNotMatch(response.body.sql, /SUM\(`roi`\)/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans daily amount refund rate with paid GMV denominator", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天每天退款率趋势",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `stat_date` AS stat_date, SUM\(`refund_amount`\) AS refund_amount, SUM\(`actual_amount`\) AS refund_base_amount/);
+  assert.match(response.body.sql, /CASE WHEN SUM\(`actual_amount`\) = 0 THEN 0 ELSE SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\) END AS refund_rate/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /GROUP BY stat_date/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`refund_rate`\)/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans channel refund rate ranking with paid GMV denominator", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各渠道退款率排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `channel_name`, SUM\(`refund_amount`\) AS refund_amount, SUM\(`actual_amount`\) AS refund_base_amount/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /GROUP BY `channel_name`/);
+  assert.match(response.body.sql, /ORDER BY refund_rate DESC/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans category refund rate ranking without summing precomputed rate", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "各品类退款率排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /FROM `ads`\.`ads_category_analysis`/);
+  assert.match(response.body.sql, /SELECT `category_l1`, SUM\(`refund_amount`\) AS refund_amount, SUM\(`order_amount`\) AS refund_base_amount/);
+  assert.match(response.body.sql, /CASE WHEN SUM\(`order_amount`\) = 0 THEN 0 ELSE SUM\(`refund_amount`\) \/ SUM\(`order_amount`\) END AS refund_rate/);
+  assert.match(response.body.sql, /GROUP BY `category_l1`/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`refund_rate`\)/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans order refund rate with distinct order denominator", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天订单退款率",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /COUNT\(DISTINCT CASE WHEN `is_refunded` = 1 THEN `order_id` END\) AS refunded_orders/);
+  assert.match(response.body.sql, /COUNT\(DISTINCT `order_id`\) AS total_orders/);
+  assert.match(response.body.sql, /FROM `dwd`\.`dwd_order_fact`/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\)/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract plans category order refund rate with order-level denominator", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各品类订单退款率排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /SELECT `primary_category_l1`, COUNT\(DISTINCT CASE WHEN `is_refunded` = 1 THEN `order_id` END\) AS refunded_orders/);
+  assert.match(response.body.sql, /COUNT\(DISTINCT `order_id`\) AS total_orders/);
+  assert.match(response.body.sql, /FROM `dwb`\.`dwb_order_wide`/);
+  assert.match(response.body.sql, /GROUP BY `primary_category_l1`/);
+  assert.doesNotMatch(response.body.sql, /SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\)/);
   assert.equal(response.body.diagnostics.decision, "planned");
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });

@@ -1,6 +1,10 @@
 export function createPlanner({ catalog = { tables: [] }, getCatalog = () => catalog, tableDocument }) {
   function planSemanticSql(question) {
     const intent = classifyIntent(question);
+    if (intent.kind === "refund_rate") {
+      const plan = chooseRefundRatePlan(question, intent);
+      if (plan) return plan;
+    }
     if (intent.kind === "marketing_roi") {
       const plan = chooseMarketingRoiPlan(question, intent);
       if (plan) return plan;
@@ -21,6 +25,7 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
   }
 
   function scoreTableForIntent(table, question, intent) {
+    if (intent.kind === "refund_rate") return scoreRefundRateTable(table, intent);
     if (intent.kind === "marketing_roi") return scoreMarketingRoiTable(table, intent);
     if (intent.kind === "category_metric_ranking") return scoreCategoryMetricTable(table, question);
     if (intent.kind === "metric_dimension_breakdown") return scoreMetricDimensionTable(table, question, intent.dimension, Boolean(intent.days));
@@ -53,9 +58,20 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
     const wantsCategory = /品类|类目|分类|category/i.test(question);
     const wantsRanking = /排名|排行|top\s*\d*|最高|最多/i.test(question);
     const wantsMarketingRoi = /roi|roas|投产比|营销.*回报|投放.*回报|广告.*回报|营销.*效率|投放.*效率/i.test(question);
+    const wantsRefundRate = /退款率|退货率|退单率|退款.*占比|refund[_\s-]*rate|return[_\s-]*rate/i.test(question);
     const marketingDimension = detectMarketingRoiDimension(question);
     const dimension = detectBreakdownDimension(question);
     const wantsBreakdown = /拆分|分布|占比|结构|按.+?(?:看|统计|分析|拆分|分布|排名|排行)?|各(?:渠道|品类|类目|分类|品牌|城市|省份|地区|门店|店铺|用户分层|会员等级)|by\s+[a-z_]+/i.test(question);
+    if (wantsRefundRate) {
+      return {
+        kind: "refund_rate",
+        basis: detectRefundRateBasis(question),
+        days,
+        referenceDate: days ? parseReferenceDate(question) : null,
+        dimension,
+        grain: isDaily && dimension ? "daily_dimension" : isDaily ? "daily" : dimension ? "dimension" : "overall"
+      };
+    }
     if (wantsMarketingRoi && (days || isDaily || marketingDimension || wantsBreakdown || wantsRanking)) {
       return {
         kind: "marketing_roi",
@@ -91,6 +107,121 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       };
     }
     return { kind: "generic" };
+  }
+
+  function chooseRefundRatePlan(_question, intent) {
+    const candidates = getCatalog().tables
+      .map((table) => {
+        const dateColumn = chooseDateColumn(table.columns);
+        const dimensionColumn = intent.dimension ? chooseDimensionColumn(table.columns, intent.dimension) : null;
+        if ((intent.days || intent.grain === "daily" || intent.grain === "daily_dimension") && !dateColumn) return null;
+        if (intent.dimension && !dimensionColumn) return null;
+
+        if (intent.basis === "order") {
+          const numerator = chooseRefundOrderNumeratorColumn(table.columns);
+          const denominator = chooseRefundOrderDenominatorColumn(table.columns, numerator);
+          if (!numerator || !denominator) return null;
+          return {
+            table,
+            dateColumn: dateColumn?.name ?? null,
+            dimensionColumn: dimensionColumn?.name ?? null,
+            numerator,
+            denominator,
+            score: scoreRefundRateTable(table, intent)
+          };
+        }
+
+        const refundAmountColumn = chooseRefundAmountColumn(table.columns);
+        const denominatorColumn = chooseRefundAmountDenominatorColumn(table.columns);
+        if (!refundAmountColumn || !denominatorColumn) return null;
+        return {
+          table,
+          dateColumn: dateColumn?.name ?? null,
+          dimensionColumn: dimensionColumn?.name ?? null,
+          refundAmountColumn: refundAmountColumn.name,
+          denominatorColumn: denominatorColumn.name,
+          score: scoreRefundRateTable(table, intent)
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    if (!best || best.score < 25) return null;
+
+    const includeDate = best.dateColumn && (intent.grain === "daily" || intent.grain === "daily_dimension");
+    const includeDimension = Boolean(best.dimensionColumn);
+    const selectColumns = [];
+    const groupColumns = [];
+    if (includeDate) {
+      selectColumns.push(`\`${best.dateColumn}\` AS stat_date`);
+      groupColumns.push("stat_date");
+    }
+    if (includeDimension) {
+      selectColumns.push(`\`${best.dimensionColumn}\``);
+      groupColumns.push(`\`${best.dimensionColumn}\``);
+    }
+
+    if (intent.basis === "order") {
+      const numeratorExpr = renderRefundOrderNumerator(best.numerator, best.denominator);
+      const denominatorExpr = renderRefundOrderDenominator(best.denominator);
+      selectColumns.push(`${numeratorExpr} AS refunded_orders`);
+      selectColumns.push(`${denominatorExpr} AS total_orders`);
+      selectColumns.push(`CASE WHEN ${denominatorExpr} = 0 THEN 0 ELSE ${numeratorExpr} / ${denominatorExpr} END AS refund_rate`);
+    } else {
+      selectColumns.push(`SUM(\`${best.refundAmountColumn}\`) AS refund_amount`);
+      selectColumns.push(`SUM(\`${best.denominatorColumn}\`) AS refund_base_amount`);
+      selectColumns.push(
+        `CASE WHEN SUM(\`${best.denominatorColumn}\`) = 0 THEN 0 ELSE SUM(\`${best.refundAmountColumn}\`) / SUM(\`${best.denominatorColumn}\`) END AS refund_rate`
+      );
+    }
+
+    const fullTable = `\`${best.table.schema_name}\`.\`${best.table.table_name}\``;
+    const whereClause =
+      intent.days && best.dateColumn
+        ? [`WHERE \`${best.dateColumn}\` BETWEEN DATE_SUB('${intent.referenceDate}', INTERVAL ${Math.max(0, intent.days - 1)} DAY) AND '${intent.referenceDate}'`]
+        : [];
+    const groupClause = groupColumns.length ? [`GROUP BY ${groupColumns.join(", ")}`] : [];
+    const orderClause =
+      intent.grain === "daily"
+        ? "ORDER BY stat_date"
+        : intent.grain === "daily_dimension"
+        ? "ORDER BY stat_date, refund_rate DESC"
+        : intent.grain === "dimension"
+        ? "ORDER BY refund_rate DESC"
+        : null;
+    const limit = intent.grain === "daily_dimension" ? 200 : intent.grain === "daily" ? 100 : 50;
+    const sql = [
+      `SELECT ${selectColumns.join(", ")}`,
+      `FROM ${fullTable}`,
+      ...whereClause,
+      ...groupClause,
+      orderClause,
+      `LIMIT ${limit}`
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const basisLabel = intent.basis === "order" ? "订单退款率" : "金额退款率";
+    const grainLabel =
+      intent.grain === "daily"
+        ? "每日"
+        : intent.grain === "daily_dimension"
+        ? `每日按${intent.dimension.label}`
+        : intent.dimension
+        ? `按${intent.dimension.label}`
+        : "整体";
+    const timeWindow = intent.days && best.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${best.dateColumn}` : "";
+    const formula =
+      intent.basis === "order"
+        ? "退款订单数 / 总订单数"
+        : `SUM(${best.refundAmountColumn}) / SUM(${best.denominatorColumn})`;
+
+    return {
+      kind: "refund_rate",
+      sql,
+      explanation: `识别为${basisLabel}${grainLabel}分析，优先使用 ${best.table.schema_name}.${best.table.table_name}，按 ${formula} 计算退款率${timeWindow}。`,
+      warnings: ["已使用内置语义 planner 生成 SQL，避免混淆金额退款率和订单退款率，也避免直接汇总预计算退款率。"]
+    };
   }
 
   function chooseMarketingRoiPlan(_question, intent) {
@@ -322,6 +453,11 @@ function detectMarketingRoiDimension(question) {
   return null;
 }
 
+function detectRefundRateBasis(question) {
+  if (/订单退款率|退款订单率|退单率|退款单率|退款订单数|退款单量|退货订单|refund(ed)?\s*orders?/i.test(question)) return "order";
+  return "amount";
+}
+
 function detectBreakdownDimension(question) {
   if (/渠道|channel/i.test(question)) return { kind: "channel", label: "渠道" };
   if (/品类|类目|分类|category/i.test(question)) return { kind: "category", label: "品类" };
@@ -331,6 +467,39 @@ function detectBreakdownDimension(question) {
   if (/门店|店铺|store|shop/i.test(question)) return { kind: "store", label: "门店" };
   if (/用户分层|会员等级|segment|tier|level/i.test(question)) return { kind: "segment", label: "用户分层" };
   return null;
+}
+
+function scoreRefundRateTable(table, intent) {
+  const hasDate = Boolean(chooseDateColumn(table.columns));
+  const hasDimension = intent.dimension ? Boolean(chooseDimensionColumn(table.columns, intent.dimension)) : true;
+  if ((intent.days || intent.grain === "daily" || intent.grain === "daily_dimension") && !hasDate) return -20;
+  if (!hasDimension) return -20;
+
+  const hasAmountRateInputs = Boolean(chooseRefundAmountColumn(table.columns) && chooseRefundAmountDenominatorColumn(table.columns));
+  const orderNumerator = chooseRefundOrderNumeratorColumn(table.columns);
+  const hasOrderRateInputs = Boolean(orderNumerator && chooseRefundOrderDenominatorColumn(table.columns, orderNumerator));
+  if (intent.basis === "order" ? !hasOrderRateInputs : !hasAmountRateInputs) return -20;
+
+  const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
+  const doc = tableDocumentForScore(table).toLowerCase();
+  let score = 0;
+  if (table.schema_name === "dws") score += intent.basis === "amount" ? 75 : 35;
+  if (table.schema_name === "ads") score += intent.basis === "amount" ? 65 : 20;
+  if (table.schema_name === "dwd") score += intent.basis === "order" ? 80 : 35;
+  if (table.schema_name === "dwb") score += intent.basis === "order" ? 62 : 28;
+  if (name.includes("ads_category_analysis")) score += intent.dimension?.kind === "category" && !intent.days ? 210 : 70;
+  if (name.includes("order_category_daily")) score += intent.dimension?.kind === "category" ? 185 : 75;
+  if (name.includes("order_daily")) score += intent.dimension?.kind === "channel" || !intent.dimension ? 170 : 80;
+  if (name.includes("dashboard_overview")) score += !intent.dimension ? 120 : 25;
+  if (name.includes("order_fact")) score += intent.basis === "order" ? 160 : 70;
+  if (name.includes("order_wide")) score += intent.basis === "order" ? 125 : 50;
+  if (name.includes("product_wide")) score += intent.dimension?.kind === "brand" || intent.dimension?.kind === "category" ? 70 : 10;
+  if (name.includes("user_wide")) score -= 130;
+  if (/退款|refund/.test(doc)) score += 55;
+  if (/退款率|refund_rate/.test(doc)) score += intent.basis === "amount" ? 45 : 10;
+  if (/actual_amount|gmv|order_amount|实付|销售额/.test(doc)) score += intent.basis === "amount" ? 35 : 0;
+  if (/is_refunded|order_id|是否退款/.test(doc)) score += intent.basis === "order" ? 50 : 0;
+  return score;
 }
 
 function scoreMarketingRoiTable(table, intent) {
@@ -542,6 +711,110 @@ export function chooseMarketingRevenueColumn(columns) {
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)[0]?.column ?? null
   );
+}
+
+export function chooseRefundAmountColumn(columns) {
+  return (
+    columns
+      .filter((column) => /int|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        let score = 0;
+        if (column.name === "refund_amount") score += 90;
+        if (/refund.*amount|退款金额|退货金额/.test(text)) score += 55;
+        if (/rate|率|order_count|paid_order_count|buyer|user|gmv|actual|order_amount|spend|cost/.test(text)) score -= 45;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseRefundAmountDenominatorColumn(columns) {
+  return (
+    columns
+      .filter((column) => /int|decimal|double|float/i.test(column.data_type))
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        const name = column.name.toLowerCase();
+        let score = 0;
+        if (name === "actual_amount") score += 88;
+        if (name === "gmv") score += 84;
+        if (name === "order_amount") score += 78;
+        if (name === "paid_amount") score += 70;
+        if (/gmv|actual_amount|order_amount|paid_amount|revenue|sales|销售额|交易额|成交额|实付/.test(text)) score += 45;
+        if (/refund|rate|spend|cost|discount|coupon|click|impression|退款|退款率|花费|成本|优惠|点击|曝光/.test(text)) score -= 70;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
+export function chooseRefundOrderNumeratorColumn(columns) {
+  const candidates = columns
+    .filter((column) => /int|bigint|tinyint|decimal|double|float/i.test(column.data_type))
+    .map((column) => {
+      const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+      const name = column.name.toLowerCase();
+      let score = 0;
+      let mode = "count";
+      if (name === "is_refunded") {
+        score += 90;
+        mode = "flag";
+      }
+      if (/refund(ed)?_?order_?count|refund_?count|退款订单数|退单数/.test(text)) score += 80;
+      if (/是否退款|退款标记|refund.*flag/.test(text)) {
+        score += 60;
+        mode = "flag";
+      }
+      if (/amount|rate|金额|率|gmv|spend|cost/.test(text)) score -= 70;
+      return { column, mode, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const best = candidates[0];
+  return best ? { name: best.column.name, mode: best.mode } : null;
+}
+
+export function chooseRefundOrderDenominatorColumn(columns, numerator) {
+  const candidates = columns
+    .filter((column) => /int|bigint|tinyint|decimal|double|float|varchar|char|string/i.test(column.data_type))
+    .map((column) => {
+      const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+      const name = column.name.toLowerCase();
+      let score = 0;
+      let mode = "count";
+      if (name === "order_id") {
+        score += numerator?.mode === "flag" ? 95 : 55;
+        mode = "distinct_id";
+      }
+      if (name === "order_count") score += numerator?.mode === "count" ? 90 : 35;
+      if (name === "paid_order_count") score += numerator?.mode === "count" ? 70 : 25;
+      if (/订单数|支付订单数/.test(text) && !/退款/.test(text)) score += 45;
+      if (/refund|amount|rate|金额|率|退款|gmv|spend|cost/.test(text)) score -= 70;
+      return { column, mode, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const best = candidates[0];
+  return best ? { name: best.column.name, mode: best.mode } : null;
+}
+
+function renderRefundOrderNumerator(numerator, denominator) {
+  if (denominator?.mode === "distinct_id") {
+    if (numerator.mode === "flag") {
+      return `COUNT(DISTINCT CASE WHEN \`${numerator.name}\` = 1 THEN \`${denominator.name}\` END)`;
+    }
+    return `COUNT(DISTINCT CASE WHEN \`${numerator.name}\` > 0 THEN \`${denominator.name}\` END)`;
+  }
+  if (numerator.mode === "flag") return `SUM(CASE WHEN \`${numerator.name}\` = 1 THEN 1 ELSE 0 END)`;
+  return `SUM(\`${numerator.name}\`)`;
+}
+
+function renderRefundOrderDenominator(denominator) {
+  if (denominator.mode === "distinct_id") return `COUNT(DISTINCT \`${denominator.name}\`)`;
+  return `SUM(\`${denominator.name}\`)`;
 }
 
 export function chooseDateColumn(columns) {

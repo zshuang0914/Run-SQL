@@ -22,7 +22,8 @@ const tables = [
       { name: "channel_name", data_type: "varchar", comment: "渠道名称", sample_values: ["APP", "Web"] },
       { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
       { name: "actual_amount", data_type: "decimal", comment: "实付GMV", sample_values: [] },
-      { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
+      { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] },
+      { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] }
     ]
   },
   {
@@ -35,7 +36,21 @@ const tables = [
       { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
       { name: "discount_amount", data_type: "decimal", comment: "优惠金额", sample_values: [] },
       { name: "actual_amount", data_type: "decimal", comment: "实付金额", sample_values: [] },
-      { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] }
+      { name: "order_amount", data_type: "decimal", comment: "订单金额", sample_values: [] },
+      { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] }
+    ]
+  },
+  {
+    schema_name: "ads",
+    table_name: "ads_category_analysis",
+    table_comment: "品类分析",
+    columns: [
+      { name: "category_l1", data_type: "varchar", comment: "一级品类", sample_values: ["手机数码"] },
+      { name: "category_l2", data_type: "varchar", comment: "二级品类", sample_values: [] },
+      { name: "order_count", data_type: "bigint", comment: "订单数", sample_values: [] },
+      { name: "order_amount", data_type: "decimal", comment: "GMV", sample_values: [] },
+      { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] },
+      { name: "refund_rate", data_type: "decimal", comment: "退款率", sample_values: [] }
     ]
   },
   {
@@ -69,12 +84,15 @@ const tables = [
     table_name: "dwd_order_fact",
     table_comment: "",
     columns: [
+      { name: "order_id", data_type: "varchar", comment: "订单ID", sample_values: [] },
       { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
       { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
       { name: "province", data_type: "varchar", comment: "省份", sample_values: ["浙江"] },
       { name: "city", data_type: "varchar", comment: "城市", sample_values: ["杭州"] },
       { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
-      { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+      { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] },
+      { name: "refund_amount", data_type: "decimal", comment: "成功退款金额", sample_values: [] },
+      { name: "is_refunded", data_type: "tinyint", comment: "是否发生成功退款", sample_values: [] }
     ]
   },
   {
@@ -82,11 +100,15 @@ const tables = [
     table_name: "dwb_order_wide",
     table_comment: "",
     columns: [
+      { name: "order_id", data_type: "varchar", comment: "订单ID", sample_values: [] },
       { name: "stat_date", data_type: "date", comment: "下单日期", sample_values: [] },
       { name: "user_level", data_type: "varchar", comment: "会员等级", sample_values: ["金卡"] },
       { name: "channel_name", data_type: "varchar", comment: "下单渠道", sample_values: ["APP"] },
+      { name: "primary_category_l1", data_type: "varchar", comment: "主品类", sample_values: ["手机数码"] },
       { name: "actual_amount", data_type: "decimal", comment: "订单实付金额", sample_values: [] },
-      { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] }
+      { name: "order_amount", data_type: "decimal", comment: "订单原始金额", sample_values: [] },
+      { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] },
+      { name: "is_refunded", data_type: "tinyint", comment: "是否退款", sample_values: [] }
     ]
   },
   {
@@ -171,9 +193,91 @@ test("marketing ROI daily trend aggregates spend and revenue by date", () => {
 test("intent scoring ranks marketing ROI table for ROI questions", () => {
   const planner = createPlanner({ catalog: { tables }, tableDocument });
   const intent = planner.classifyIntent("最近30天各渠道ROI排名");
-  const roiScore = planner.scoreTableForIntent(tables[3], "最近30天各渠道ROI排名", intent);
-  const orderDailyScore = planner.scoreTableForIntent(tables[1], "最近30天各渠道ROI排名", intent);
+  const roiTable = tables.find((table) => table.table_name === "ads_marketing_roi");
+  const orderDailyTable = tables.find((table) => table.table_name === "dws_order_daily");
+  const roiScore = planner.scoreTableForIntent(roiTable, "最近30天各渠道ROI排名", intent);
+  const orderDailyScore = planner.scoreTableForIntent(orderDailyTable, "最近30天各渠道ROI排名", intent);
   assert.ok(roiScore > orderDailyScore);
+});
+
+test("daily amount refund rate uses refund amount over paid GMV", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天每天退款率趋势");
+  assert.ok(plan);
+  assert.equal(plan.kind, "refund_rate");
+  assert.match(plan.sql, /SELECT `stat_date` AS stat_date, SUM\(`refund_amount`\) AS refund_amount, SUM\(`actual_amount`\) AS refund_base_amount/);
+  assert.match(plan.sql, /CASE WHEN SUM\(`actual_amount`\) = 0 THEN 0 ELSE SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\) END AS refund_rate/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY stat_date/);
+  assert.match(plan.sql, /ORDER BY stat_date/);
+  assert.doesNotMatch(plan.sql, /SUM\(`refund_rate`\)/);
+});
+
+test("channel refund rate ranking uses channel aggregate and recomputes the rate", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各渠道退款率排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `channel_name`, SUM\(`refund_amount`\) AS refund_amount, SUM\(`actual_amount`\) AS refund_base_amount/);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY `channel_name`/);
+  assert.match(plan.sql, /ORDER BY refund_rate DESC/);
+});
+
+test("category refund rate ranking recalculates rate instead of summing precomputed rate", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("各品类退款率排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /FROM `ads`\.`ads_category_analysis`/);
+  assert.match(plan.sql, /SELECT `category_l1`, SUM\(`refund_amount`\) AS refund_amount, SUM\(`order_amount`\) AS refund_base_amount/);
+  assert.match(plan.sql, /CASE WHEN SUM\(`order_amount`\) = 0 THEN 0 ELSE SUM\(`refund_amount`\) \/ SUM\(`order_amount`\) END AS refund_rate/);
+  assert.match(plan.sql, /GROUP BY `category_l1`/);
+  assert.match(plan.sql, /ORDER BY refund_rate DESC/);
+  assert.doesNotMatch(plan.sql, /SUM\(`refund_rate`\)/);
+});
+
+test("recent category refund rate ranking uses dated category aggregate", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各品类退款率排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /FROM `dws`\.`dws_order_category_daily`/);
+  assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /SUM\(`refund_amount`\) AS refund_amount/);
+  assert.match(plan.sql, /SUM\(`actual_amount`\) AS refund_base_amount/);
+});
+
+test("order refund rate uses refunded order count over distinct orders", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天订单退款率");
+  assert.ok(plan);
+  assert.match(plan.sql, /COUNT\(DISTINCT CASE WHEN `is_refunded` = 1 THEN `order_id` END\) AS refunded_orders/);
+  assert.match(plan.sql, /COUNT\(DISTINCT `order_id`\) AS total_orders/);
+  assert.match(plan.sql, /CASE WHEN COUNT\(DISTINCT `order_id`\) = 0 THEN 0 ELSE COUNT\(DISTINCT CASE WHEN `is_refunded` = 1 THEN `order_id` END\) \/ COUNT\(DISTINCT `order_id`\) END AS refund_rate/);
+  assert.match(plan.sql, /FROM `dwd`\.`dwd_order_fact`/);
+  assert.doesNotMatch(plan.sql, /SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\)/);
+});
+
+test("order amount refund rate stays on amount basis", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天订单金额退款率");
+  assert.ok(plan);
+  assert.match(plan.sql, /SUM\(`refund_amount`\) AS refund_amount/);
+  assert.match(plan.sql, /SUM\(`actual_amount`\) AS refund_base_amount/);
+  assert.match(plan.sql, /CASE WHEN SUM\(`actual_amount`\) = 0 THEN 0 ELSE SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\) END AS refund_rate/);
+  assert.doesNotMatch(plan.sql, /COUNT\(DISTINCT `order_id`\)/);
+});
+
+test("category order refund rate uses order-level refund flag by category", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各品类订单退款率排名");
+  assert.ok(plan);
+  assert.match(plan.sql, /SELECT `primary_category_l1`, COUNT\(DISTINCT CASE WHEN `is_refunded` = 1 THEN `order_id` END\) AS refunded_orders/);
+  assert.match(plan.sql, /COUNT\(DISTINCT `order_id`\) AS total_orders/);
+  assert.match(plan.sql, /FROM `dwb`\.`dwb_order_wide`/);
+  assert.match(plan.sql, /GROUP BY `primary_category_l1`/);
+  assert.match(plan.sql, /ORDER BY refund_rate DESC/);
+  assert.doesNotMatch(plan.sql, /SUM\(`refund_amount`\) \/ SUM\(`actual_amount`\)/);
 });
 
 test("brand GMV breakdown requires a brand column instead of falling back to channel", () => {
