@@ -1,0 +1,441 @@
+[
+  {
+    "id": "RAG-001",
+    "question": "最近30天各支付渠道的退款率排名",
+    "required_tables": ["dwd.dwd_payment_fact"],
+    "required_table_groups": [["dwd.dwd_refund_fact", "dwd.dwd_order_fact"]],
+    "acceptable_tables": ["dwd.dwd_payment_fact", "dwd.dwd_refund_fact", "dwd.dwd_order_fact", "ods.ods_order_payment", "ods.ods_order_refund"],
+    "required_columns": [
+      { "table": "dwd.dwd_payment_fact", "column": "pay_channel" },
+      { "table": "dwd.dwd_payment_fact", "column": "order_id" }
+    ],
+    "required_column_groups": [
+      [
+        { "table": "dwd.dwd_refund_fact", "column": "refund_amount" },
+        { "table": "dwd.dwd_order_fact", "column": "refund_amount" }
+      ],
+      [
+        { "table": "dwd.dwd_payment_fact", "column": "pay_amount" },
+        { "table": "dwd.dwd_order_fact", "column": "actual_amount" },
+        { "table": "dwd.dwd_order_fact", "column": "order_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["pay_channel", "refund_amount"],
+      "forbidden_patterns": ["channel_name\\s+AS\\s+pay_channel", "AVG\\s*\\(\\s*refund_rate\\s*\\)", "SUM\\s*\\(\\s*refund_rate\\s*\\)"]
+    }
+  },
+  {
+    "id": "RAG-002",
+    "question": "最近30天各支付渠道的支付金额、退款金额和净支付金额",
+    "required_tables": ["dwd.dwd_payment_fact"],
+    "required_table_groups": [["dwd.dwd_refund_fact", "dwd.dwd_order_fact"]],
+    "acceptable_tables": ["dwd.dwd_payment_fact", "dwd.dwd_refund_fact", "dwd.dwd_order_fact", "ods.ods_order_payment", "ods.ods_order_refund"],
+    "required_columns": [
+      { "table": "dwd.dwd_payment_fact", "column": "pay_channel" },
+      { "table": "dwd.dwd_payment_fact", "column": "pay_amount" },
+      { "table": "dwd.dwd_payment_fact", "column": "order_id" }
+    ],
+    "required_column_groups": [
+      [
+        { "table": "dwd.dwd_refund_fact", "column": "refund_amount" },
+        { "table": "dwd.dwd_order_fact", "column": "refund_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["pay_channel", "pay_amount", "refund_amount", "-"],
+      "forbidden_patterns": ["channel_name\\s+AS\\s+pay_channel"]
+    }
+  },
+  {
+    "id": "RAG-003",
+    "question": "最近30天各下单渠道 GMV 和支付订单数趋势",
+    "required_tables": ["dws.dws_order_daily"],
+    "acceptable_tables": ["dws.dws_order_daily", "dwd.dwd_order_fact", "dim.dim_date"],
+    "required_columns": [
+      { "table": "dws.dws_order_daily", "column": "stat_date" },
+      { "table": "dws.dws_order_daily", "column": "channel_name" },
+      { "table": "dws.dws_order_daily", "column": "actual_amount" },
+      { "table": "dws.dws_order_daily", "column": "paid_order_count" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_order_daily", "channel_name", "actual_amount", "paid_order_count", "stat_date"],
+      "forbidden_patterns": ["pay_channel"]
+    }
+  },
+  {
+    "id": "RAG-004",
+    "question": "最近30天各一级品类 GMV、销量、退款率排名",
+    "required_tables": ["dws.dws_order_category_daily"],
+    "acceptable_tables": ["dws.dws_order_category_daily", "dwd.dwd_order_detail_fact", "dwd.dwd_order_fact", "dim.dim_product"],
+    "required_columns": [
+      { "table": "dws.dws_order_category_daily", "column": "stat_date" },
+      { "table": "dws.dws_order_category_daily", "column": "category_l1" },
+      { "table": "dws.dws_order_category_daily", "column": "item_qty" },
+      { "table": "dws.dws_order_category_daily", "column": "refund_amount" }
+    ],
+    "required_column_groups": [
+      [
+        { "table": "dws.dws_order_category_daily", "column": "actual_amount" },
+        { "table": "dws.dws_order_category_daily", "column": "order_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_order_category_daily", "category_l1", "item_qty", "refund_amount"],
+      "forbidden_patterns": ["AVG\\s*\\(\\s*refund_rate\\s*\\)", "SUM\\s*\\(\\s*refund_rate\\s*\\)"]
+    }
+  },
+  {
+    "id": "RAG-005",
+    "question": "最近30天商品浏览到购买转化率最高的商品 Top20",
+    "required_tables": ["dws.dws_product_daily"],
+    "acceptable_tables": ["dws.dws_product_daily", "dwd.dwd_behavior_fact", "dwd.dwd_order_detail_fact", "dim.dim_product"],
+    "required_columns": [
+      { "table": "dws.dws_product_daily", "column": "stat_date" },
+      { "table": "dws.dws_product_daily", "column": "product_id" },
+      { "table": "dws.dws_product_daily", "column": "product_name" },
+      { "table": "dws.dws_product_daily", "column": "view_count" }
+    ],
+    "required_column_groups": [
+      [
+        { "table": "dws.dws_product_daily", "column": "buyer_count" },
+        { "table": "dws.dws_product_daily", "column": "order_count" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_product_daily", "view_count", "product_id", "product_name"],
+      "forbidden_patterns": ["ads_product_topn"]
+    }
+  },
+  {
+    "id": "RAG-006",
+    "question": "最近30天各投放渠道 ROI 排名",
+    "required_table_groups": [["ads.ads_marketing_roi", "dws.dws_marketing_daily"]],
+    "acceptable_tables": ["ads.ads_marketing_roi", "dws.dws_marketing_daily", "ods.ods_marketing_spend"],
+    "required_column_groups": [
+      [
+        { "table": "ads.ads_marketing_roi", "column": "channel_name" },
+        { "table": "dws.dws_marketing_daily", "column": "channel_name" }
+      ],
+      [
+        { "table": "ads.ads_marketing_roi", "column": "spend_amount" },
+        { "table": "dws.dws_marketing_daily", "column": "spend_amount" }
+      ],
+      [
+        { "table": "ads.ads_marketing_roi", "column": "order_amount" },
+        { "table": "dws.dws_marketing_daily", "column": "order_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["channel_name", "spend_amount", "order_amount"],
+      "forbidden_patterns": ["pay_channel", "AVG\\s*\\(\\s*roi\\s*\\)", "SUM\\s*\\(\\s*roi\\s*\\)"]
+    }
+  },
+  {
+    "id": "RAG-007",
+    "question": "最近30天各注册渠道的新用户、活跃用户、购买用户和 GMV",
+    "required_tables": ["dws.dws_user_channel_daily"],
+    "acceptable_tables": ["dws.dws_user_channel_daily", "dwb.dwb_order_wide", "dim.dim_user", "dwd.dwd_behavior_fact", "dwd.dwd_order_fact"],
+    "required_columns": [
+      { "table": "dws.dws_user_channel_daily", "column": "stat_date" },
+      { "table": "dws.dws_user_channel_daily", "column": "register_channel" },
+      { "table": "dws.dws_user_channel_daily", "column": "new_user_count" },
+      { "table": "dws.dws_user_channel_daily", "column": "active_user_count" },
+      { "table": "dws.dws_user_channel_daily", "column": "buyer_count" },
+      { "table": "dws.dws_user_channel_daily", "column": "order_amount" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_user_channel_daily", "register_channel", "new_user_count", "active_user_count", "buyer_count", "order_amount"],
+      "forbidden_patterns": ["pay_channel"]
+    }
+  },
+  {
+    "id": "RAG-008",
+    "question": "最近30天各省份 GMV 和退款金额排名",
+    "required_table_groups": [["dwd.dwd_order_fact", "dwb.dwb_order_wide"]],
+    "acceptable_tables": ["dwd.dwd_order_fact", "dwb.dwb_order_wide", "dim.dim_user"],
+    "required_column_groups": [
+      [
+        { "table": "dwd.dwd_order_fact", "column": "province" },
+        { "table": "dwb.dwb_order_wide", "column": "province" }
+      ],
+      [
+        { "table": "dwd.dwd_order_fact", "column": "actual_amount" },
+        { "table": "dwb.dwb_order_wide", "column": "actual_amount" }
+      ],
+      [
+        { "table": "dwd.dwd_order_fact", "column": "refund_amount" },
+        { "table": "dwb.dwb_order_wide", "column": "refund_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["province", "actual_amount", "refund_amount"],
+      "forbidden_patterns": ["pay_channel", "marketing"]
+    }
+  },
+  {
+    "id": "RAG-009",
+    "question": "最近30天库存最多但销量较低的一级品类",
+    "required_tables": ["dws.dws_inventory_daily", "dws.dws_order_category_daily"],
+    "acceptable_tables": ["dws.dws_inventory_daily", "dws.dws_order_category_daily", "dwd.dwd_inventory_fact", "dwd.dwd_order_detail_fact"],
+    "required_columns": [
+      { "table": "dws.dws_inventory_daily", "column": "stat_date" },
+      { "table": "dws.dws_inventory_daily", "column": "category_l1" },
+      { "table": "dws.dws_inventory_daily", "column": "stock_qty" },
+      { "table": "dws.dws_order_category_daily", "column": "category_l1" },
+      { "table": "dws.dws_order_category_daily", "column": "item_qty" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_inventory_daily", "dws_order_category_daily", "category_l1", "stock_qty", "item_qty"],
+      "forbidden_patterns": ["pay_channel", "spend_amount"]
+    }
+  },
+  {
+    "id": "RAG-010",
+    "question": "最近30天高价值用户分层的用户数、订单数和 GMV",
+    "required_table_groups": [["ads.ads_user_value_segment", "dwb.dwb_user_wide"]],
+    "acceptable_tables": ["ads.ads_user_value_segment", "dwb.dwb_user_wide", "dim.dim_user", "dwd.dwd_order_fact"],
+    "required_column_groups": [
+      [
+        { "table": "ads.ads_user_value_segment", "column": "value_segment" },
+        { "table": "dwb.dwb_user_wide", "column": "value_segment" }
+      ],
+      [
+        { "table": "ads.ads_user_value_segment", "column": "user_count" },
+        { "table": "dwb.dwb_user_wide", "column": "user_id" }
+      ],
+      [
+        { "table": "ads.ads_user_value_segment", "column": "order_count" },
+        { "table": "dwb.dwb_user_wide", "column": "lifetime_orders" }
+      ],
+      [
+        { "table": "ads.ads_user_value_segment", "column": "gmv" },
+        { "table": "dwb.dwb_user_wide", "column": "lifetime_gmv" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["value_segment"],
+      "forbidden_patterns": ["pay_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-011",
+    "question": "最近30天各品牌的 GMV、销量和退款金额排名",
+    "required_table_groups": [["dws.dws_product_daily", "dwd.dwd_order_detail_fact", "dwb.dwb_product_wide"]],
+    "acceptable_tables": ["dws.dws_product_daily", "dwd.dwd_order_detail_fact", "dwb.dwb_product_wide", "dim.dim_product"],
+    "required_column_groups": [
+      [
+        { "table": "dws.dws_product_daily", "column": "brand_name" },
+        { "table": "dwd.dwd_order_detail_fact", "column": "brand_name" },
+        { "table": "dwb.dwb_product_wide", "column": "brand_name" }
+      ],
+      [
+        { "table": "dws.dws_product_daily", "column": "order_amount" },
+        { "table": "dwd.dwd_order_detail_fact", "column": "actual_amount" },
+        { "table": "dwb.dwb_product_wide", "column": "order_amount" }
+      ],
+      [
+        { "table": "dws.dws_product_daily", "column": "item_qty" },
+        { "table": "dwd.dwd_order_detail_fact", "column": "quantity" },
+        { "table": "dwb.dwb_product_wide", "column": "item_qty" }
+      ],
+      [
+        { "table": "dwd.dwd_order_detail_fact", "column": "refund_amount" },
+        { "table": "dwb.dwb_product_wide", "column": "refund_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["brand_name", "refund_amount"],
+      "forbidden_patterns": ["pay_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-012",
+    "question": "最近30天各城市客单价排名",
+    "required_table_groups": [["dwd.dwd_order_fact", "dwb.dwb_order_wide"]],
+    "acceptable_tables": ["dwd.dwd_order_fact", "dwb.dwb_order_wide", "dim.dim_user"],
+    "required_column_groups": [
+      [
+        { "table": "dwd.dwd_order_fact", "column": "city" },
+        { "table": "dwb.dwb_order_wide", "column": "city" },
+        { "table": "dim.dim_user", "column": "city" }
+      ],
+      [
+        { "table": "dwd.dwd_order_fact", "column": "actual_amount" },
+        { "table": "dwb.dwb_order_wide", "column": "actual_amount" }
+      ],
+      [
+        { "table": "dwd.dwd_order_fact", "column": "order_id" },
+        { "table": "dwb.dwb_order_wide", "column": "order_id" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["city", "actual_amount", "order_id"],
+      "forbidden_patterns": ["AVG\\s*\\(\\s*actual_amount\\s*\\)", "pay_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-013",
+    "question": "最近30天各营销活动的点击率、购买用户数和 GMV",
+    "required_tables": ["dws.dws_marketing_daily"],
+    "acceptable_tables": ["dws.dws_marketing_daily", "ods.ods_marketing_spend", "ads.ads_marketing_roi", "dim.dim_channel"],
+    "required_columns": [
+      { "table": "dws.dws_marketing_daily", "column": "campaign_name" },
+      { "table": "dws.dws_marketing_daily", "column": "clicks" },
+      { "table": "dws.dws_marketing_daily", "column": "impressions" },
+      { "table": "dws.dws_marketing_daily", "column": "buyer_count" },
+      { "table": "dws.dws_marketing_daily", "column": "order_amount" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_marketing_daily", "campaign_name", "clicks", "impressions", "buyer_count", "order_amount"],
+      "forbidden_patterns": ["pay_channel", "register_channel"]
+    }
+  },
+  {
+    "id": "RAG-014",
+    "question": "最近30天各设备类型的浏览次数、加购次数和购买转化",
+    "required_tables": ["dwd.dwd_behavior_fact"],
+    "required_table_groups": [["dwd.dwd_order_detail_fact", "dws.dws_product_daily"]],
+    "acceptable_tables": ["dwd.dwd_behavior_fact", "ods.ods_user_behavior_log", "dwd.dwd_order_detail_fact", "dws.dws_product_daily", "dwb.dwb_product_wide"],
+    "required_columns": [
+      { "table": "dwd.dwd_behavior_fact", "column": "device" },
+      { "table": "dwd.dwd_behavior_fact", "column": "event_type" },
+      { "table": "dwd.dwd_behavior_fact", "column": "user_id" },
+      { "table": "dwd.dwd_behavior_fact", "column": "product_id" }
+    ],
+    "required_column_groups": [
+      [
+        { "table": "dwd.dwd_order_detail_fact", "column": "product_id" },
+        { "table": "dws.dws_product_daily", "column": "product_id" }
+      ],
+      [
+        { "table": "dws.dws_product_daily", "column": "buyer_count" },
+        { "table": "dwd.dwd_order_detail_fact", "column": "user_id" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["device", "event_type"],
+      "forbidden_patterns": ["pay_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-015",
+    "question": "最近30天各会员等级的订单数、GMV 和退款金额",
+    "required_table_groups": [["dwb.dwb_order_wide", "dwb.dwb_user_wide", "dim.dim_user"]],
+    "acceptable_tables": ["dwb.dwb_order_wide", "dwb.dwb_user_wide", "dim.dim_user", "ods.ods_user_info", "dwd.dwd_order_fact"],
+    "required_column_groups": [
+      [
+        { "table": "dwb.dwb_order_wide", "column": "user_level" },
+        { "table": "dwb.dwb_user_wide", "column": "user_level" },
+        { "table": "dim.dim_user", "column": "user_level" }
+      ],
+      [
+        { "table": "dwb.dwb_order_wide", "column": "order_id" },
+        { "table": "dwb.dwb_user_wide", "column": "lifetime_orders" }
+      ],
+      [
+        { "table": "dwb.dwb_order_wide", "column": "actual_amount" },
+        { "table": "dwb.dwb_user_wide", "column": "lifetime_gmv" },
+        { "table": "dwd.dwd_order_fact", "column": "actual_amount" }
+      ],
+      [
+        { "table": "dwb.dwb_order_wide", "column": "refund_amount" },
+        { "table": "dwb.dwb_user_wide", "column": "refund_amount" },
+        { "table": "dwd.dwd_order_fact", "column": "refund_amount" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["user_level", "refund_amount"],
+      "forbidden_patterns": ["pay_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-016",
+    "question": "最近30天各退款原因的退款金额和退款订单数排名",
+    "required_tables": ["dwd.dwd_refund_fact"],
+    "acceptable_tables": ["dwd.dwd_refund_fact", "ods.ods_order_refund", "dwd.dwd_order_fact"],
+    "required_columns": [
+      { "table": "dwd.dwd_refund_fact", "column": "refund_reason" },
+      { "table": "dwd.dwd_refund_fact", "column": "refund_amount" },
+      { "table": "dwd.dwd_refund_fact", "column": "order_id" },
+      { "table": "dwd.dwd_refund_fact", "column": "stat_date" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dwd_refund_fact", "refund_reason", "refund_amount", "order_id"],
+      "forbidden_patterns": ["pay_channel", "channel_name"]
+    }
+  },
+  {
+    "id": "RAG-017",
+    "question": "最近30天各支付渠道的支付成功率和支付金额",
+    "required_tables": ["dwd.dwd_payment_fact"],
+    "acceptable_tables": ["dwd.dwd_payment_fact", "ods.ods_order_payment"],
+    "required_columns": [
+      { "table": "dwd.dwd_payment_fact", "column": "pay_channel" },
+      { "table": "dwd.dwd_payment_fact", "column": "pay_status" },
+      { "table": "dwd.dwd_payment_fact", "column": "pay_amount" },
+      { "table": "dwd.dwd_payment_fact", "column": "stat_date" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dwd_payment_fact", "pay_channel", "pay_status", "pay_amount"],
+      "forbidden_patterns": ["channel_name\\s+AS\\s+pay_channel", "register_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-018",
+    "question": "最近30天各仓库的库存数量和锁定库存排名",
+    "required_tables": ["dwd.dwd_inventory_fact"],
+    "acceptable_tables": ["dwd.dwd_inventory_fact", "ods.ods_product_inventory", "dws.dws_inventory_daily"],
+    "required_columns": [
+      { "table": "dwd.dwd_inventory_fact", "column": "warehouse_id" },
+      { "table": "dwd.dwd_inventory_fact", "column": "stock_qty" },
+      { "table": "dwd.dwd_inventory_fact", "column": "locked_qty" },
+      { "table": "dwd.dwd_inventory_fact", "column": "stat_date" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["warehouse_id", "stock_qty", "locked_qty"],
+      "forbidden_patterns": ["order_amount", "pay_channel", "spend_amount"]
+    }
+  },
+  {
+    "id": "RAG-019",
+    "question": "最近30天各一级品类的加购到购买转化率",
+    "required_table_groups": [["dws.dws_product_daily", "dwd.dwd_behavior_fact", "dwd.dwd_order_detail_fact"]],
+    "acceptable_tables": ["dws.dws_product_daily", "dwd.dwd_behavior_fact", "dwd.dwd_order_detail_fact", "dwb.dwb_product_wide", "dim.dim_product"],
+    "required_column_groups": [
+      [
+        { "table": "dws.dws_product_daily", "column": "category_l1" },
+        { "table": "dwd.dwd_behavior_fact", "column": "category_l1" },
+        { "table": "dwd.dwd_order_detail_fact", "column": "category_l1" }
+      ],
+      [
+        { "table": "dws.dws_product_daily", "column": "cart_count" },
+        { "table": "dwd.dwd_behavior_fact", "column": "event_type" }
+      ],
+      [
+        { "table": "dws.dws_product_daily", "column": "buyer_count" },
+        { "table": "dws.dws_product_daily", "column": "order_count" },
+        { "table": "dwd.dwd_order_detail_fact", "column": "order_id" }
+      ]
+    ],
+    "expected_sql": {
+      "required_patterns": ["category_l1"],
+      "forbidden_patterns": ["pay_channel", "campaign_name"]
+    }
+  },
+  {
+    "id": "RAG-020",
+    "question": "最近30天每天活跃用户到购买用户转化率趋势",
+    "required_tables": ["dws.dws_user_daily"],
+    "acceptable_tables": ["dws.dws_user_daily", "dws.dws_user_channel_daily", "dwd.dwd_behavior_fact", "dwd.dwd_order_fact"],
+    "required_columns": [
+      { "table": "dws.dws_user_daily", "column": "stat_date" },
+      { "table": "dws.dws_user_daily", "column": "active_user_count" },
+      { "table": "dws.dws_user_daily", "column": "buyer_count" }
+    ],
+    "expected_sql": {
+      "required_patterns": ["dws_user_daily", "stat_date", "active_user_count", "buyer_count"],
+      "forbidden_patterns": ["pay_channel", "campaign_name"]
+    }
+  }
+]

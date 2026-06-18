@@ -1,0 +1,311 @@
+- generic [ref=e1]:
+  - main [ref=e50]:
+    - complementary "Conversation sidebar" [ref=e51]:
+      - generic [ref=e52]:
+        - button "收起侧边栏" [ref=e53] [cursor=pointer]:
+          - img [ref=e54]
+        - button "新会话" [ref=e56] [cursor=pointer]:
+          - img [ref=e57]
+          - text: 新会话
+      - button "搜索会话" [ref=e59] [cursor=pointer]:
+        - img [ref=e60]
+        - text: 搜索会话
+      - generic [ref=e64]: 最近
+      - navigation "Conversations" [ref=e65]:
+        - button "最近30天各支付渠道退款率排名" [ref=e242] [cursor=pointer]:
+          - generic [ref=e217]: 最近30天各支付渠道退款率排名
+        - button "最近30天各支付渠道退款率排名" [ref=e123] [cursor=pointer]:
+          - generic [ref=e67]: 最近30天各支付渠道退款率排名
+      - generic [ref=e68]:
+        - generic [ref=e69]:
+          - img [ref=e70]
+          - generic [ref=e74]:
+            - strong [ref=e75]: Run SQL Owner
+            - generic [ref=e76]: Owner
+        - button "设置" [ref=e77] [cursor=pointer]:
+          - img [ref=e78]
+    - generic [ref=e81]:
+      - generic [ref=e82]:
+        - generic [ref=e83]:
+          - heading "Run SQL" [level=1] [ref=e84]
+          - paragraph [ref=e85]: 用自然语言提问；系统会先补齐口径，再生成只读 SQL。
+        - generic [ref=e86]:
+          - img [ref=e87]
+          - text: 只读网关
+      - generic [ref=e91]:
+        - article [ref=e218]:
+          - img [ref=e220]
+          - paragraph [ref=e224]: 新的数据对话已开始。问一个业务问题，我会给出 SQL、结果和可视化。
+        - article [ref=e243]:
+          - generic [ref=e244]: 最近30天各支付渠道退款率排名
+        - article [ref=e245]:
+          - img [ref=e253]
+          - generic [ref=e249]:
+            - paragraph [ref=e250]: 已生成并执行 SQL，返回 4 行。你可以查看图表、表格、SQL、步骤和召回上下文。
+            - generic [ref=e256]:
+              - generic [ref=e257]:
+                - generic [ref=e258]: 4 行
+                - generic [ref=e259]: Schema 匹配 100%
+                - generic [ref=e260]: Critic 通过
+                - generic [ref=e261]: 123 ms
+              - generic [ref=e262]:
+                - generic [ref=e263]:
+                  - img [ref=e264]
+                  - generic [ref=e266]: 由于支付表和退款表通过order_id关联，若存在一笔订单多次支付或部分退款的情况，直接JOIN可能导致数据偏差。最佳实践是先按order_id聚合支付信息和退款信息，再进行关联计算。上述SQL采用了子查询预聚合的方式以确保准确性。
+                - generic [ref=e267]:
+                  - img [ref=e268]
+                  - generic [ref=e270]: 退款率定义为金额退款率，即SUM(refund_amount)/SUM(pay_amount)。
+                - generic [ref=e271]:
+                  - img [ref=e272]
+                  - generic [ref=e274]: JOIN 操作基于 order_id，假设一个订单对应唯一的支付渠道，且退款记录能通过 order_id 正确关联到原始支付的渠道。
+              - generic [ref=e275]:
+                - button "图表" [ref=e276] [cursor=pointer]:
+                  - img [ref=e277]
+                  - text: 图表
+                - button "表格" [ref=e279] [cursor=pointer]:
+                  - img [ref=e280]
+                  - text: 表格
+                - button "SQL" [ref=e282] [cursor=pointer]:
+                  - img [ref=e283]
+                  - text: SQL
+                - button "步骤" [active] [ref=e286] [cursor=pointer]:
+                  - img [ref=e287]
+                  - text: 步骤
+                - button "上下文" [ref=e290] [cursor=pointer]:
+                  - img [ref=e291]
+                  - text: 上下文
+              - generic [ref=e378]:
+                - generic [ref=e379]:
+                  - generic [ref=e380]:
+                    - generic [ref=e381]: 状态
+                    - strong [ref=e382]: 成功
+                  - generic [ref=e383]:
+                    - generic [ref=e384]: 总耗时
+                    - strong [ref=e385]: 21315 ms
+                  - generic [ref=e386]:
+                    - generic [ref=e387]: Run ID
+                    - strong [ref=e388]: 3696ce33-212f-4804-a92f-2ca98615499f
+                  - generic [ref=e389]:
+                    - generic [ref=e390]: LangSmith
+                    - strong [ref=e391]: b0235d...ec45
+                - generic [ref=e392]:
+                  - heading "执行步骤" [level=3] [ref=e393]
+                  - generic [ref=e394]:
+                    - group [ref=e395]:
+                      - generic "安全检查 输入安全检查通过。 完成" [ref=e396] [cursor=pointer]:
+                        - strong [ref=e398]: 安全检查
+                        - emphasis [ref=e399]: 输入安全检查通过。
+                        - generic [ref=e400]: 完成
+                    - group [ref=e401]:
+                      - generic "意图判断 意图判断为 data。 完成" [ref=e402] [cursor=pointer]:
+                        - strong [ref=e404]: 意图判断
+                        - emphasis [ref=e405]: 意图判断为 data。
+                        - generic [ref=e406]: 完成
+                    - group [ref=e407]:
+                      - generic "Schema 召回 召回 6 张相关表。 完成" [ref=e408] [cursor=pointer]:
+                        - strong [ref=e410]: Schema 召回
+                        - emphasis [ref=e411]: 召回 6 张相关表。
+                        - generic [ref=e412]: 完成
+                    - group [ref=e413]:
+                      - generic "语义层 识别 1 个指标语义约束。 完成" [ref=e414] [cursor=pointer]:
+                        - strong [ref=e416]: 语义层
+                        - emphasis [ref=e417]: 识别 1 个指标语义约束。
+                        - generic [ref=e418]: 完成
+                    - group [ref=e419]:
+                      - generic "SQL 生成 已生成候选 SQL。 完成" [ref=e420] [cursor=pointer]:
+                        - strong [ref=e422]: SQL 生成
+                        - emphasis [ref=e423]: 已生成候选 SQL。
+                        - generic [ref=e424]: 完成
+                    - group [ref=e425]:
+                      - generic "Schema 校验 Schema 校验通过。 完成" [ref=e426] [cursor=pointer]:
+                        - strong [ref=e428]: Schema 校验
+                        - emphasis [ref=e429]: Schema 校验通过。
+                        - generic [ref=e430]: 完成
+                    - group [ref=e431]:
+                      - generic "SQL Critic SQL critic 校验通过。 完成" [ref=e432] [cursor=pointer]:
+                        - strong [ref=e434]: SQL Critic
+                        - emphasis [ref=e435]: SQL critic 校验通过。
+                        - generic [ref=e436]: 完成
+                    - group [ref=e437]:
+                      - generic "执行 SQL 执行完成，返回 4 行。 完成" [ref=e438] [cursor=pointer]:
+                        - strong [ref=e440]: 执行
+                        - emphasis [ref=e441]: SQL 执行完成，返回 4 行。
+                        - generic [ref=e442]: 完成
+                    - group [ref=e443]:
+                      - generic "结果整理 已整理回答、图表和后续动作。 完成" [ref=e444] [cursor=pointer]:
+                        - strong [ref=e446]: 结果整理
+                        - emphasis [ref=e447]: 已整理回答、图表和后续动作。
+                        - generic [ref=e448]: 完成
+                - generic [ref=e449]:
+                  - heading "详细事件" [level=3] [ref=e450]
+                  - generic [ref=e451]:
+                    - group [ref=e452]:
+                      - generic "Run 开始 start 23:33:30" [ref=e453] [cursor=pointer]:
+                        - strong [ref=e455]: Run 开始
+                        - emphasis [ref=e456]: start
+                        - generic [ref=e457]: 23:33:30
+                    - group [ref=e458]:
+                      - generic "memory_resolved memory 23:33:30" [ref=e459] [cursor=pointer]:
+                        - strong [ref=e461]: memory_resolved
+                        - emphasis [ref=e462]: memory
+                        - generic [ref=e463]: 23:33:30
+                    - group [ref=e464]:
+                      - generic "技能开始 nl2sql 23:33:30" [ref=e465] [cursor=pointer]:
+                        - strong [ref=e467]: 技能开始
+                        - emphasis [ref=e468]: nl2sql
+                        - generic [ref=e469]: 23:33:30
+                    - group [ref=e470]:
+                      - generic "工具开始 catalog.search_tables 23:33:30" [ref=e471] [cursor=pointer]:
+                        - strong [ref=e473]: 工具开始
+                        - emphasis [ref=e474]: catalog.search_tables
+                        - generic [ref=e475]: 23:33:30
+                    - group [ref=e476]:
+                      - generic "工具完成 catalog.search_tables 23:33:31" [ref=e477] [cursor=pointer]:
+                        - strong [ref=e479]: 工具完成
+                        - emphasis [ref=e480]: catalog.search_tables
+                        - generic [ref=e481]: 23:33:31
+                    - group [ref=e482]:
+                      - generic "工具开始 semantic.resolve_question 23:33:31" [ref=e483] [cursor=pointer]:
+                        - strong [ref=e485]: 工具开始
+                        - emphasis [ref=e486]: semantic.resolve_question
+                        - generic [ref=e487]: 23:33:31
+                    - group [ref=e488]:
+                      - generic "工具完成 semantic.resolve_question 23:33:31" [ref=e489] [cursor=pointer]:
+                        - strong [ref=e491]: 工具完成
+                        - emphasis [ref=e492]: semantic.resolve_question
+                        - generic [ref=e493]: 23:33:31
+                    - group [ref=e494]:
+                      - generic "工具开始 sql.generate 23:33:31" [ref=e495] [cursor=pointer]:
+                        - strong [ref=e497]: 工具开始
+                        - emphasis [ref=e498]: sql.generate
+                        - generic [ref=e499]: 23:33:31
+                    - group [ref=e500]:
+                      - generic "llm_usage 23:33:47" [ref=e501] [cursor=pointer]:
+                        - strong [ref=e503]: llm_usage
+                        - emphasis
+                        - generic [ref=e504]: 23:33:47
+                    - group [ref=e505]:
+                      - generic "工具完成 sql.generate 23:33:47" [ref=e506] [cursor=pointer]:
+                        - strong [ref=e508]: 工具完成
+                        - emphasis [ref=e509]: sql.generate
+                        - generic [ref=e510]: 23:33:47
+                    - group [ref=e511]:
+                      - generic "工具开始 sql.critic 23:33:47" [ref=e512] [cursor=pointer]:
+                        - strong [ref=e514]: 工具开始
+                        - emphasis [ref=e515]: sql.critic
+                        - generic [ref=e516]: 23:33:47
+                    - group [ref=e517]:
+                      - generic "工具完成 sql.critic 23:33:47" [ref=e518] [cursor=pointer]:
+                        - strong [ref=e520]: 工具完成
+                        - emphasis [ref=e521]: sql.critic
+                        - generic [ref=e522]: 23:33:47
+                    - group [ref=e523]:
+                      - generic "工具开始 sql.repair 23:33:47" [ref=e524] [cursor=pointer]:
+                        - strong [ref=e526]: 工具开始
+                        - emphasis [ref=e527]: sql.repair
+                        - generic [ref=e528]: 23:33:47
+                    - group [ref=e529]:
+                      - generic "llm_usage 23:33:51" [ref=e530] [cursor=pointer]:
+                        - strong [ref=e532]: llm_usage
+                        - emphasis
+                        - generic [ref=e533]: 23:33:51
+                    - group [ref=e534]:
+                      - generic "工具完成 sql.repair 23:33:51" [ref=e535] [cursor=pointer]:
+                        - strong [ref=e537]: 工具完成
+                        - emphasis [ref=e538]: sql.repair
+                        - generic [ref=e539]: 23:33:51
+                    - group [ref=e540]:
+                      - generic "工具开始 sql.critic 23:33:51" [ref=e541] [cursor=pointer]:
+                        - strong [ref=e543]: 工具开始
+                        - emphasis [ref=e544]: sql.critic
+                        - generic [ref=e545]: 23:33:51
+                    - group [ref=e546]:
+                      - generic "工具完成 sql.critic 23:33:51" [ref=e547] [cursor=pointer]:
+                        - strong [ref=e549]: 工具完成
+                        - emphasis [ref=e550]: sql.critic
+                        - generic [ref=e551]: 23:33:51
+                    - group [ref=e552]:
+                      - generic "工具开始 sql.execute 23:33:51" [ref=e553] [cursor=pointer]:
+                        - strong [ref=e555]: 工具开始
+                        - emphasis [ref=e556]: sql.execute
+                        - generic [ref=e557]: 23:33:51
+                    - group [ref=e558]:
+                      - generic "工具完成 sql.execute 23:33:51" [ref=e559] [cursor=pointer]:
+                        - strong [ref=e561]: 工具完成
+                        - emphasis [ref=e562]: sql.execute
+                        - generic [ref=e563]: 23:33:51
+                    - group [ref=e564]:
+                      - generic "技能完成 nl2sql 23:33:51" [ref=e565] [cursor=pointer]:
+                        - strong [ref=e567]: 技能完成
+                        - emphasis [ref=e568]: nl2sql
+                        - generic [ref=e569]: 23:33:51
+                    - group [ref=e570]:
+                      - generic "安全检查 safety 23:33:51" [ref=e571] [cursor=pointer]:
+                        - strong [ref=e573]: 安全检查
+                        - emphasis [ref=e574]: safety
+                        - generic [ref=e575]: 23:33:51
+                    - group [ref=e576]:
+                      - generic "意图判断 intent 23:33:51" [ref=e577] [cursor=pointer]:
+                        - strong [ref=e579]: 意图判断
+                        - emphasis [ref=e580]: intent
+                        - generic [ref=e581]: 23:33:51
+                    - group [ref=e582]:
+                      - generic "Schema 召回 retrieve 23:33:51" [ref=e583] [cursor=pointer]:
+                        - strong [ref=e585]: Schema 召回
+                        - emphasis [ref=e586]: retrieve
+                        - generic [ref=e587]: 23:33:51
+                    - group [ref=e588]:
+                      - generic "语义层 semantic_layer 23:33:51" [ref=e589] [cursor=pointer]:
+                        - strong [ref=e591]: 语义层
+                        - emphasis [ref=e592]: semantic_layer
+                        - generic [ref=e593]: 23:33:51
+                    - group [ref=e594]:
+                      - generic "SQL 生成 generate_sql 23:33:51" [ref=e595] [cursor=pointer]:
+                        - strong [ref=e597]: SQL 生成
+                        - emphasis [ref=e598]: generate_sql
+                        - generic [ref=e599]: 23:33:51
+                    - group [ref=e600]:
+                      - generic "Schema 校验 schema_validation 23:33:51" [ref=e601] [cursor=pointer]:
+                        - strong [ref=e603]: Schema 校验
+                        - emphasis [ref=e604]: schema_validation
+                        - generic [ref=e605]: 23:33:51
+                    - group [ref=e606]:
+                      - generic "SQL Critic critic 23:33:51" [ref=e607] [cursor=pointer]:
+                        - strong [ref=e609]: SQL Critic
+                        - emphasis [ref=e610]: critic
+                        - generic [ref=e611]: 23:33:51
+                    - group [ref=e612]:
+                      - generic "执行 execute 23:33:51" [ref=e613] [cursor=pointer]:
+                        - strong [ref=e615]: 执行
+                        - emphasis [ref=e616]: execute
+                        - generic [ref=e617]: 23:33:51
+                    - group [ref=e618]:
+                      - generic "结果整理 analyze 23:33:51" [ref=e619] [cursor=pointer]:
+                        - strong [ref=e621]: 结果整理
+                        - emphasis [ref=e622]: analyze
+                        - generic [ref=e623]: 23:33:51
+                    - group [ref=e624]:
+                      - generic "Run 完成 done 23:33:51" [ref=e625] [cursor=pointer]:
+                        - strong [ref=e627]: Run 完成
+                        - emphasis [ref=e628]: done
+                        - generic [ref=e629]: 23:33:51
+              - generic [ref=e355]:
+                - button "解释口径" [ref=e356] [cursor=pointer]
+                - button "看趋势" [ref=e357] [cursor=pointer]
+                - button "继续下钻" [ref=e358] [cursor=pointer]
+            - generic [ref=e359]:
+              - img [ref=e360]
+              - generic [ref=e365]: 7,657 tokens
+              - generic [ref=e366]: 单价未配
+            - generic "评价这条回答" [ref=e368]:
+              - button "有帮助" [ref=e369] [cursor=pointer]:
+                - img [ref=e370]
+              - button "没帮助" [ref=e372] [cursor=pointer]:
+                - img [ref=e373]
+      - generic [ref=e99]:
+        - generic [ref=e117]:
+          - textbox "问一个数据问题，例如：各品类 GMV 排名" [ref=e118]
+          - button [disabled] [ref=e119]:
+            - img [ref=e375]
+        - paragraph [ref=e122]: 问题足够明确后才会生成 SQL，并通过只读网关执行。
+  - generic [ref=e377]: 支付宝

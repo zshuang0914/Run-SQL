@@ -1,0 +1,66 @@
+- main [ref=e3]:
+  - complementary "Conversation sidebar" [ref=e4]:
+    - generic [ref=e5]:
+      - button "收起侧边栏" [ref=e6] [cursor=pointer]:
+        - img [ref=e7]
+      - button "新会话" [ref=e9] [cursor=pointer]:
+        - img [ref=e10]
+        - text: 新会话
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - img [ref=e14]
+        - generic [ref=e18]: StarRocks
+      - generic [ref=e19]:
+        - generic [ref=e20]: API
+        - strong [ref=e21]: checking
+      - generic [ref=e22]:
+        - generic [ref=e23]: DB
+        - strong [ref=e24]: checking
+      - generic [ref=e25]:
+        - generic [ref=e26]: Catalog
+        - strong [ref=e27]: 0 tables
+      - generic [ref=e28]:
+        - generic [ref=e29]: Last run
+        - strong [ref=e30]: idle
+      - button "Refresh schema" [ref=e31] [cursor=pointer]:
+        - img [ref=e32]
+        - text: Refresh schema
+    - generic [ref=e37]:
+      - img [ref=e38]
+      - generic [ref=e40]: 会话
+    - navigation "Conversations" [ref=e41]:
+      - button "新会话 等待数据问题 05/28 15:42" [ref=e42] [cursor=pointer]:
+        - generic [ref=e43]: 新会话
+        - generic [ref=e44]:
+          - generic [ref=e45]: 等待数据问题
+          - time [ref=e46]: 05/28 15:42
+  - generic [ref=e47]:
+    - generic [ref=e48]:
+      - generic [ref=e49]:
+        - heading "Run SQL" [level=1] [ref=e50]
+        - paragraph [ref=e51]: 用自然语言提问；系统会先补齐口径，再生成只读 SQL。
+      - generic [ref=e52]:
+        - img [ref=e53]
+        - text: 只读网关
+    - article [ref=e58]:
+      - img [ref=e60]
+      - paragraph [ref=e64]: 把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。
+    - generic [ref=e65]:
+      - generic [ref=e66]:
+        - button "各品类 GMV 排名" [ref=e67] [cursor=pointer]:
+          - img [ref=e68]
+          - text: 各品类 GMV 排名
+        - button "最近 30 天每天订单金额趋势" [ref=e71] [cursor=pointer]:
+          - img [ref=e72]
+          - text: 最近 30 天每天订单金额趋势
+        - button "各渠道新增用户数分布" [ref=e75] [cursor=pointer]:
+          - img [ref=e76]
+          - text: 各渠道新增用户数分布
+        - button "复购率最高的用户群" [ref=e79] [cursor=pointer]:
+          - img [ref=e80]
+          - text: 复购率最高的用户群
+      - generic [ref=e83]:
+        - textbox "问一个数据问题，例如：各品类 GMV 排名" [ref=e84]
+        - button [disabled] [ref=e85]:
+          - img [ref=e86]
+      - paragraph [ref=e88]: 问题足够明确后才会生成 SQL，并通过只读网关执行。

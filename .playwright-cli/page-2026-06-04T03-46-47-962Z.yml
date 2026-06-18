@@ -1,0 +1,439 @@
+- generic [ref=e1]:
+  - main [ref=e3]:
+    - complementary "Conversation sidebar" [ref=e4]:
+      - generic [ref=e5]:
+        - button "收起侧边栏" [ref=e6] [cursor=pointer]:
+          - img [ref=e7]
+        - button "新会话" [ref=e9] [cursor=pointer]:
+          - img [ref=e10]
+          - text: 新会话
+      - generic [ref=e12]:
+        - generic [ref=e13]:
+          - img [ref=e14]
+          - generic [ref=e18]: StarRocks
+        - generic [ref=e19]:
+          - generic [ref=e20]: API
+          - strong [ref=e21]: ok
+        - generic [ref=e22]:
+          - generic [ref=e23]: DB
+          - strong [ref=e24]: ok
+        - generic [ref=e25]:
+          - generic [ref=e26]: Catalog
+          - strong [ref=e27]: 37 tables
+        - generic [ref=e28]:
+          - generic [ref=e29]: Last run
+          - strong [ref=e30]: success
+        - button "Refresh schema" [ref=e31] [cursor=pointer]:
+          - img [ref=e32]
+          - text: Refresh schema
+        - generic [ref=e37]:
+          - generic [ref=e38]:
+            - img [ref=e39]
+            - generic [ref=e44]: 用量
+          - generic [ref=e45]:
+            - generic [ref=e46]:
+              - generic [ref=e47]: 当前用户
+              - strong [ref=e48]: "157"
+            - generic [ref=e49]:
+              - generic [ref=e50]: 成本
+              - strong [ref=e51]: 单价未配
+          - generic [ref=e104]:
+            - generic [ref=e105]:
+              - generic [ref=e106]: local_...d69b
+              - strong [ref=e107]: 1,077
+            - generic [ref=e122]:
+              - generic [ref=e123]: 我
+              - strong [ref=e124]: "157"
+            - generic [ref=e108]:
+              - generic [ref=e109]: trace-smoke
+              - strong [ref=e110]: "139"
+      - generic [ref=e52]:
+        - img [ref=e53]
+        - generic [ref=e55]: 会话
+      - navigation "Conversations" [ref=e56]:
+        - button "你好 等待数据问题 06/04 11:46" [ref=e268] [cursor=pointer]:
+          - generic [ref=e58]: 你好
+          - generic [ref=e59]:
+            - generic [ref=e60]: 等待数据问题
+            - time [ref=e61]: 06/04 11:46
+    - generic [ref=e62]:
+      - generic [ref=e63]:
+        - generic [ref=e64]:
+          - heading "Run SQL" [level=1] [ref=e65]
+          - paragraph [ref=e66]: 用自然语言提问；系统会先补齐口径，再生成只读 SQL。
+        - generic [ref=e67]:
+          - img [ref=e68]
+          - text: 只读网关
+      - generic [ref=e72]:
+        - article [ref=e73]:
+          - img [ref=e75]
+          - paragraph [ref=e79]: 把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。
+        - article [ref=e112]:
+          - generic [ref=e113]: 你好
+        - article [ref=e114]:
+          - img [ref=e126]
+          - generic [ref=e118]:
+            - paragraph [ref=e119]: 你好！很高兴见到你。👋 今天有什么我可以帮你的吗？无论是随便聊聊、解答疑问，还是协助你处理数据查询，我都随时待命。
+            - group [ref=e129]:
+              - generic "链路" [ref=e130] [cursor=pointer]:
+                - img [ref=e131]
+                - text: 链路
+              - generic [ref=e151]:
+                - generic [ref=e152]:
+                  - generic [ref=e153]:
+                    - generic [ref=e154]: Run
+                    - strong [ref=e155]: fe4cfb46...6b34
+                  - generic [ref=e156]:
+                    - generic [ref=e157]: 状态
+                    - strong [ref=e158]: success
+                  - generic [ref=e159]:
+                    - generic [ref=e160]: 耗时
+                    - strong [ref=e161]: 12.4 s
+                  - generic [ref=e162]:
+                    - generic [ref=e163]: 事件
+                    - strong [ref=e164]: "9"
+                - generic [ref=e165]:
+                  - heading "Memory" [level=3] [ref=e166]
+                  - generic [ref=e167]:
+                    - generic [ref=e168]: 原问题
+                    - strong [ref=e169]: 你好
+                    - generic [ref=e170]: 实际问题
+                    - strong [ref=e171]: 你好
+                    - generic [ref=e172]: 会话记忆
+                    - strong [ref=e173]: 未使用
+                    - generic [ref=e174]: 点赞知识
+                    - strong [ref=e175]: "0"
+                - generic [ref=e176]:
+                  - heading "Usage" [level=3] [ref=e177]
+                  - generic [ref=e178]:
+                    - generic [ref=e179]: 调用
+                    - strong [ref=e180]: "2"
+                    - generic [ref=e181]: Tokens
+                    - strong [ref=e182]: "157"
+                    - generic [ref=e183]: 成本
+                    - strong [ref=e184]: 单价未配
+                - generic [ref=e185]:
+                  - heading "Steps" [level=3] [ref=e186]
+                  - generic [ref=e187]:
+                    - group [ref=e188]:
+                      - generic "安全检查 completed 0 ms" [ref=e189] [cursor=pointer]:
+                        - strong [ref=e191]: 安全检查
+                        - emphasis [ref=e192]: completed
+                        - generic [ref=e193]: 0 ms
+                    - group [ref=e194]:
+                      - generic "意图判断 completed 12.4 s" [ref=e195] [cursor=pointer]:
+                        - strong [ref=e197]: 意图判断
+                        - emphasis [ref=e198]: completed
+                        - generic [ref=e199]: 12.4 s
+                - generic [ref=e200]:
+                  - heading "Events" [level=3] [ref=e201]
+                  - generic [ref=e202]:
+                    - group [ref=e203]:
+                      - generic "start run start +0 ms" [ref=e204] [cursor=pointer]:
+                        - strong [ref=e206]: start
+                        - emphasis [ref=e207]: run start
+                        - generic [ref=e208]: +0 ms
+                    - group [ref=e209]:
+                      - generic "memory memory +5 ms" [ref=e210] [cursor=pointer]:
+                        - strong [ref=e212]: memory
+                        - emphasis [ref=e213]: memory
+                        - generic [ref=e214]: +5 ms
+                    - group [ref=e215]:
+                      - generic "chat skill start +8 ms" [ref=e216] [cursor=pointer]:
+                        - strong [ref=e218]: chat
+                        - emphasis [ref=e219]: skill start
+                        - generic [ref=e220]: +8 ms
+                    - group [ref=e221]:
+                      - generic "chat_reply llm +10.5 s" [ref=e222] [cursor=pointer]:
+                        - strong [ref=e224]: chat_reply
+                        - emphasis [ref=e225]: llm
+                        - generic [ref=e226]: +10.5 s
+                    - group [ref=e227]:
+                      - generic "chat_reply llm +12.4 s" [ref=e228] [cursor=pointer]:
+                        - strong [ref=e230]: chat_reply
+                        - emphasis [ref=e231]: llm
+                        - generic [ref=e232]: +12.4 s
+                    - group [ref=e233]:
+                      - generic "chat skill done +12.4 s" [ref=e234] [cursor=pointer]:
+                        - strong [ref=e236]: chat
+                        - emphasis [ref=e237]: skill done
+                        - generic [ref=e238]: +12.4 s
+                    - group [ref=e239]:
+                      - generic "安全检查 step +12.4 s" [ref=e240] [cursor=pointer]:
+                        - strong [ref=e242]: 安全检查
+                        - emphasis [ref=e243]: step
+                        - generic [ref=e244]: +12.4 s
+                    - group [ref=e245]:
+                      - generic "意图判断 step +12.4 s" [ref=e246] [cursor=pointer]:
+                        - strong [ref=e248]: 意图判断
+                        - emphasis [ref=e249]: step
+                        - generic [ref=e250]: +12.4 s
+                    - group [ref=e251]:
+                      - generic "chat run done +12.4 s" [ref=e252] [cursor=pointer]:
+                        - strong [ref=e254]: chat
+                        - emphasis [ref=e255]: run done
+                        - generic [ref=e256]: +12.4 s
+            - generic [ref=e133]:
+              - img [ref=e134]
+              - generic [ref=e139]: 157 tokens
+              - generic [ref=e140]: 单价未配
+            - generic "评价这条回答" [ref=e142]:
+              - button "有帮助" [ref=e143] [cursor=pointer]:
+                - img [ref=e144]
+              - button "没帮助" [ref=e146] [cursor=pointer]:
+                - img [ref=e147]
+        - article [ref=e258]:
+          - generic [ref=e259]: 最近30天每天GMV趋势
+        - article [ref=e260]:
+          - img [ref=e269]
+          - generic [ref=e264]:
+            - paragraph [ref=e265]: 已生成并执行 SQL，返回 30 行。你可以查看图表、表格、SQL 和召回上下文。
+            - generic [ref=e272]:
+              - generic [ref=e273]:
+                - generic [ref=e274]: 30 行
+                - generic [ref=e275]: Schema 匹配 100%
+                - generic [ref=e276]: Critic 通过
+                - generic [ref=e277]: 366 ms
+              - generic [ref=e278]:
+                - generic [ref=e279]:
+                  - img [ref=e280]
+                  - generic [ref=e282]: 配置 DASHSCOPE_API_KEY 或 OPENAI_API_KEY 后可获得语义更准确的 SQL。
+                - generic [ref=e283]:
+                  - img [ref=e284]
+                  - generic [ref=e286]: LLM 请求超时或不可用，已降级为本地保守 SQL 草案。
+              - generic [ref=e287]:
+                - button "图表" [ref=e288] [cursor=pointer]:
+                  - img [ref=e289]
+                  - text: 图表
+                - button "表格" [ref=e291] [cursor=pointer]:
+                  - img [ref=e292]
+                  - text: 表格
+                - button "SQL" [ref=e294] [cursor=pointer]:
+                  - img [ref=e295]
+                  - text: SQL
+                - button "上下文" [ref=e298] [cursor=pointer]:
+                  - img [ref=e299]
+                  - text: 上下文
+                - button "链路" [active] [ref=e303] [cursor=pointer]:
+                  - img [ref=e304]
+                  - text: 链路
+              - generic [ref=e386]:
+                - generic [ref=e387]:
+                  - generic [ref=e388]:
+                    - generic [ref=e389]: Run
+                    - strong [ref=e390]: 6cc55d28...2074
+                  - generic [ref=e391]:
+                    - generic [ref=e392]: 状态
+                    - strong [ref=e393]: success
+                  - generic [ref=e394]:
+                    - generic [ref=e395]: 耗时
+                    - strong [ref=e396]: 8.96 s
+                  - generic [ref=e397]:
+                    - generic [ref=e398]: 事件
+                    - strong [ref=e399]: "24"
+                - generic [ref=e400]:
+                  - heading "Memory" [level=3] [ref=e401]
+                  - generic [ref=e402]:
+                    - generic [ref=e403]: 原问题
+                    - strong [ref=e404]: 最近30天每天GMV趋势
+                    - generic [ref=e405]: 实际问题
+                    - strong [ref=e406]: 最近30天每天GMV趋势
+                    - generic [ref=e407]: 会话记忆
+                    - strong [ref=e408]: 未使用
+                    - generic [ref=e409]: 点赞知识
+                    - strong [ref=e410]: "0"
+                - generic [ref=e411]:
+                  - heading "Usage" [level=3] [ref=e412]
+                  - generic [ref=e413]:
+                    - generic [ref=e414]: 调用
+                    - strong [ref=e415]: "1"
+                    - generic [ref=e416]: Tokens
+                    - strong [ref=e417]: "0"
+                    - generic [ref=e418]: 成本
+                    - strong [ref=e419]: 单价未配
+                - generic [ref=e420]:
+                  - heading "Steps" [level=3] [ref=e421]
+                  - generic [ref=e422]:
+                    - group [ref=e423]:
+                      - generic "安全检查 completed 0 ms" [ref=e424] [cursor=pointer]:
+                        - strong [ref=e426]: 安全检查
+                        - emphasis [ref=e427]: completed
+                        - generic [ref=e428]: 0 ms
+                    - group [ref=e429]:
+                      - generic "意图判断 completed 0 ms" [ref=e430] [cursor=pointer]:
+                        - strong [ref=e432]: 意图判断
+                        - emphasis [ref=e433]: completed
+                        - generic [ref=e434]: 0 ms
+                    - group [ref=e435]:
+                      - generic "Schema 召回 completed 0 ms" [ref=e436] [cursor=pointer]:
+                        - strong [ref=e438]: Schema 召回
+                        - emphasis [ref=e439]: completed
+                        - generic [ref=e440]: 0 ms
+                    - group [ref=e441]:
+                      - generic "语义层 completed 0 ms" [ref=e442] [cursor=pointer]:
+                        - strong [ref=e444]: 语义层
+                        - emphasis [ref=e445]: completed
+                        - generic [ref=e446]: 0 ms
+                    - group [ref=e447]:
+                      - generic "SQL 生成 completed 0 ms" [ref=e448] [cursor=pointer]:
+                        - strong [ref=e450]: SQL 生成
+                        - emphasis [ref=e451]: completed
+                        - generic [ref=e452]: 0 ms
+                    - group [ref=e453]:
+                      - generic "SQL Critic completed 0 ms" [ref=e454] [cursor=pointer]:
+                        - strong [ref=e456]: SQL Critic
+                        - emphasis [ref=e457]: completed
+                        - generic [ref=e458]: 0 ms
+                    - group [ref=e459]:
+                      - generic "执行 completed 0 ms" [ref=e460] [cursor=pointer]:
+                        - strong [ref=e462]: 执行
+                        - emphasis [ref=e463]: completed
+                        - generic [ref=e464]: 0 ms
+                    - group [ref=e465]:
+                      - generic "结果整理 completed 8.96 s" [ref=e466] [cursor=pointer]:
+                        - strong [ref=e468]: 结果整理
+                        - emphasis [ref=e469]: completed
+                        - generic [ref=e470]: 8.96 s
+                - generic [ref=e471]:
+                  - heading "Events" [level=3] [ref=e472]
+                  - generic [ref=e473]:
+                    - group [ref=e474]:
+                      - generic "start run start +0 ms" [ref=e475] [cursor=pointer]:
+                        - strong [ref=e477]: start
+                        - emphasis [ref=e478]: run start
+                        - generic [ref=e479]: +0 ms
+                    - group [ref=e480]:
+                      - generic "memory memory +3 ms" [ref=e481] [cursor=pointer]:
+                        - strong [ref=e483]: memory
+                        - emphasis [ref=e484]: memory
+                        - generic [ref=e485]: +3 ms
+                    - group [ref=e486]:
+                      - generic "nl2sql skill start +4 ms" [ref=e487] [cursor=pointer]:
+                        - strong [ref=e489]: nl2sql
+                        - emphasis [ref=e490]: skill start
+                        - generic [ref=e491]: +4 ms
+                    - group [ref=e492]:
+                      - generic "catalog.search_tables tool start +7 ms" [ref=e493] [cursor=pointer]:
+                        - strong [ref=e495]: catalog.search_tables
+                        - emphasis [ref=e496]: tool start
+                        - generic [ref=e497]: +7 ms
+                    - group [ref=e498]:
+                      - generic "catalog.search_tables tool done +2.57 s" [ref=e499] [cursor=pointer]:
+                        - strong [ref=e501]: catalog.search_tables
+                        - emphasis [ref=e502]: tool done
+                        - generic [ref=e503]: +2.57 s
+                    - group [ref=e504]:
+                      - generic "semantic.resolve_question tool start +2.57 s" [ref=e505] [cursor=pointer]:
+                        - strong [ref=e507]: semantic.resolve_question
+                        - emphasis [ref=e508]: tool start
+                        - generic [ref=e509]: +2.57 s
+                    - group [ref=e510]:
+                      - generic "semantic.resolve_question tool done +2.58 s" [ref=e511] [cursor=pointer]:
+                        - strong [ref=e513]: semantic.resolve_question
+                        - emphasis [ref=e514]: tool done
+                        - generic [ref=e515]: +2.58 s
+                    - group [ref=e516]:
+                      - generic "sql.generate tool start +2.58 s" [ref=e517] [cursor=pointer]:
+                        - strong [ref=e519]: sql.generate
+                        - emphasis [ref=e520]: tool start
+                        - generic [ref=e521]: +2.58 s
+                    - group [ref=e522]:
+                      - generic "sql_generator llm +8.58 s" [ref=e523] [cursor=pointer]:
+                        - strong [ref=e525]: sql_generator
+                        - emphasis [ref=e526]: llm
+                        - generic [ref=e527]: +8.58 s
+                    - group [ref=e528]:
+                      - generic "sql.generate tool done +8.58 s" [ref=e529] [cursor=pointer]:
+                        - strong [ref=e531]: sql.generate
+                        - emphasis [ref=e532]: tool done
+                        - generic [ref=e533]: +8.58 s
+                    - group [ref=e534]:
+                      - generic "sql.critic tool start +8.58 s" [ref=e535] [cursor=pointer]:
+                        - strong [ref=e537]: sql.critic
+                        - emphasis [ref=e538]: tool start
+                        - generic [ref=e539]: +8.58 s
+                    - group [ref=e540]:
+                      - generic "sql.critic tool done +8.59 s" [ref=e541] [cursor=pointer]:
+                        - strong [ref=e543]: sql.critic
+                        - emphasis [ref=e544]: tool done
+                        - generic [ref=e545]: +8.59 s
+                    - group [ref=e546]:
+                      - generic "sql.execute tool start +8.59 s" [ref=e547] [cursor=pointer]:
+                        - strong [ref=e549]: sql.execute
+                        - emphasis [ref=e550]: tool start
+                        - generic [ref=e551]: +8.59 s
+                    - group [ref=e552]:
+                      - generic "sql.execute tool done +8.96 s" [ref=e553] [cursor=pointer]:
+                        - strong [ref=e555]: sql.execute
+                        - emphasis [ref=e556]: tool done
+                        - generic [ref=e557]: +8.96 s
+                    - group [ref=e558]:
+                      - generic "nl2sql skill done +8.96 s" [ref=e559] [cursor=pointer]:
+                        - strong [ref=e561]: nl2sql
+                        - emphasis [ref=e562]: skill done
+                        - generic [ref=e563]: +8.96 s
+                    - group [ref=e564]:
+                      - generic "安全检查 step +8.96 s" [ref=e565] [cursor=pointer]:
+                        - strong [ref=e567]: 安全检查
+                        - emphasis [ref=e568]: step
+                        - generic [ref=e569]: +8.96 s
+                    - group [ref=e570]:
+                      - generic "意图判断 step +8.96 s" [ref=e571] [cursor=pointer]:
+                        - strong [ref=e573]: 意图判断
+                        - emphasis [ref=e574]: step
+                        - generic [ref=e575]: +8.96 s
+                    - group [ref=e576]:
+                      - generic "Schema 召回 step +8.96 s" [ref=e577] [cursor=pointer]:
+                        - strong [ref=e579]: Schema 召回
+                        - emphasis [ref=e580]: step
+                        - generic [ref=e581]: +8.96 s
+                    - group [ref=e582]:
+                      - generic "语义层 step +8.96 s" [ref=e583] [cursor=pointer]:
+                        - strong [ref=e585]: 语义层
+                        - emphasis [ref=e586]: step
+                        - generic [ref=e587]: +8.96 s
+                    - group [ref=e588]:
+                      - generic "SQL 生成 step +8.96 s" [ref=e589] [cursor=pointer]:
+                        - strong [ref=e591]: SQL 生成
+                        - emphasis [ref=e592]: step
+                        - generic [ref=e593]: +8.96 s
+                    - group [ref=e594]:
+                      - generic "SQL Critic step +8.96 s" [ref=e595] [cursor=pointer]:
+                        - strong [ref=e597]: SQL Critic
+                        - emphasis [ref=e598]: step
+                        - generic [ref=e599]: +8.96 s
+                    - group [ref=e600]:
+                      - generic "执行 step +8.96 s" [ref=e601] [cursor=pointer]:
+                        - strong [ref=e603]: 执行
+                        - emphasis [ref=e604]: step
+                        - generic [ref=e605]: +8.96 s
+                    - group [ref=e606]:
+                      - generic "结果整理 step +8.96 s" [ref=e607] [cursor=pointer]:
+                        - strong [ref=e609]: 结果整理
+                        - emphasis [ref=e610]: step
+                        - generic [ref=e611]: +8.96 s
+                    - group [ref=e612]:
+                      - generic "nl2sql run done +8.96 s" [ref=e613] [cursor=pointer]:
+                        - strong [ref=e615]: nl2sql
+                        - emphasis [ref=e616]: run done
+                        - generic [ref=e617]: +8.96 s
+              - generic [ref=e363]:
+                - button "解释口径" [ref=e364] [cursor=pointer]
+                - button "按渠道拆分" [ref=e365] [cursor=pointer]
+                - button "继续下钻" [ref=e366] [cursor=pointer]
+            - generic [ref=e367]:
+              - img [ref=e368]
+              - generic [ref=e373]: 0 tokens
+              - generic [ref=e374]: 单价未配
+            - generic "评价这条回答" [ref=e376]:
+              - button "有帮助" [ref=e377] [cursor=pointer]:
+                - img [ref=e378]
+              - button "没帮助" [ref=e380] [cursor=pointer]:
+                - img [ref=e381]
+      - generic [ref=e80]:
+        - generic [ref=e98]:
+          - textbox "问一个数据问题，例如：各品类 GMV 排名" [ref=e99]
+          - button [disabled] [ref=e100]:
+            - img [ref=e383]
+        - paragraph [ref=e103]: 问题足够明确后才会生成 SQL，并通过只读网关执行。
+  - generic [ref=e385]: "0"

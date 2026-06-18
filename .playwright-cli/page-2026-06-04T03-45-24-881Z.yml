@@ -1,0 +1,77 @@
+- main [ref=e3]:
+  - complementary "Conversation sidebar" [ref=e4]:
+    - generic [ref=e5]:
+      - button "收起侧边栏" [ref=e6] [cursor=pointer]:
+        - img [ref=e7]
+      - button "新会话" [ref=e9] [cursor=pointer]:
+        - img [ref=e10]
+        - text: 新会话
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - img [ref=e14]
+        - generic [ref=e18]: StarRocks
+      - generic [ref=e19]:
+        - generic [ref=e20]: API
+        - strong [ref=e21]: checking
+      - generic [ref=e22]:
+        - generic [ref=e23]: DB
+        - strong [ref=e24]: checking
+      - generic [ref=e25]:
+        - generic [ref=e26]: Catalog
+        - strong [ref=e27]: 0 tables
+      - generic [ref=e28]:
+        - generic [ref=e29]: Last run
+        - strong [ref=e30]: idle
+      - button "Refresh schema" [ref=e31] [cursor=pointer]:
+        - img [ref=e32]
+        - text: Refresh schema
+      - generic [ref=e37]:
+        - generic [ref=e38]:
+          - img [ref=e39]
+          - generic [ref=e44]: 用量
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - generic [ref=e47]: 当前用户
+            - strong [ref=e48]: "0"
+          - generic [ref=e49]:
+            - generic [ref=e50]: 成本
+            - strong [ref=e51]: "0"
+    - generic [ref=e52]:
+      - img [ref=e53]
+      - generic [ref=e55]: 会话
+    - navigation "Conversations" [ref=e56]:
+      - button "新会话 等待数据问题 06/04 11:45" [ref=e57] [cursor=pointer]:
+        - generic [ref=e58]: 新会话
+        - generic [ref=e59]:
+          - generic [ref=e60]: 等待数据问题
+          - time [ref=e61]: 06/04 11:45
+  - generic [ref=e62]:
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - heading "Run SQL" [level=1] [ref=e65]
+        - paragraph [ref=e66]: 用自然语言提问；系统会先补齐口径，再生成只读 SQL。
+      - generic [ref=e67]:
+        - img [ref=e68]
+        - text: 只读网关
+    - article [ref=e73]:
+      - img [ref=e75]
+      - paragraph [ref=e79]: 把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。
+    - generic [ref=e80]:
+      - generic [ref=e81]:
+        - button "各品类 GMV 排名" [ref=e82] [cursor=pointer]:
+          - img [ref=e83]
+          - text: 各品类 GMV 排名
+        - button "最近 30 天每天订单金额趋势" [ref=e86] [cursor=pointer]:
+          - img [ref=e87]
+          - text: 最近 30 天每天订单金额趋势
+        - button "各渠道新增用户数分布" [ref=e90] [cursor=pointer]:
+          - img [ref=e91]
+          - text: 各渠道新增用户数分布
+        - button "复购率最高的用户群" [ref=e94] [cursor=pointer]:
+          - img [ref=e95]
+          - text: 复购率最高的用户群
+      - generic [ref=e98]:
+        - textbox "问一个数据问题，例如：各品类 GMV 排名" [ref=e99]
+        - button [disabled] [ref=e100]:
+          - img [ref=e101]
+      - paragraph [ref=e103]: 问题足够明确后才会生成 SQL，并通过只读网关执行。

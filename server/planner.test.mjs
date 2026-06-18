@@ -112,6 +112,19 @@ const tables = [
     ]
   },
   {
+    schema_name: "dwd",
+    table_name: "dwd_payment_fact",
+    table_comment: "支付事实",
+    columns: [
+      { name: "payment_id", data_type: "varchar", comment: "支付流水ID", sample_values: [] },
+      { name: "order_id", data_type: "varchar", comment: "订单ID", sample_values: [] },
+      { name: "payment_time", data_type: "datetime", comment: "支付时间", sample_values: [] },
+      { name: "stat_date", data_type: "date", comment: "支付日期", sample_values: [] },
+      { name: "pay_channel", data_type: "varchar", comment: "支付渠道", sample_values: ["支付宝"] },
+      { name: "pay_amount", data_type: "decimal", comment: "支付金额", sample_values: [] }
+    ]
+  },
+  {
     schema_name: "dwb",
     table_name: "dwb_order_wide",
     table_comment: "",
@@ -310,6 +323,49 @@ test("channel refund rate ranking uses channel aggregate and recomputes the rate
   assert.match(plan.sql, /WHERE `stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
   assert.match(plan.sql, /GROUP BY `channel_name`/);
   assert.match(plan.sql, /ORDER BY refund_rate DESC/);
+});
+
+test("payment channel refund rate joins payment fact instead of order channel", () => {
+  const planner = createPlanner({ catalog: { tables }, tableDocument });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各支付渠道退款率排名");
+  assert.ok(plan);
+  assert.equal(plan.kind, "refund_rate");
+  assert.match(plan.sql, /p\.`pay_channel`/);
+  assert.match(plan.sql, /FROM `dwd`\.`dwd_payment_fact` p/);
+  assert.match(plan.sql, /JOIN `dwd`\.`dwd_order_fact` o ON p\.`order_id` = o\.`order_id`/);
+  assert.match(plan.sql, /SUM\(o\.`refund_amount`\) AS refund_amount/);
+  assert.match(plan.sql, /SUM\(o\.`actual_amount`\) AS refund_base_amount/);
+  assert.match(plan.sql, /WHERE o\.`stat_date` BETWEEN DATE_SUB\('2026-05-26', INTERVAL 29 DAY\) AND '2026-05-26'/);
+  assert.match(plan.sql, /GROUP BY p\.`pay_channel`/);
+  assert.doesNotMatch(plan.sql, /SELECT `channel_name`/);
+});
+
+test("payment channel refund rate prefers a dws table when one exists", () => {
+  const planner = createPlanner({
+    catalog: {
+      tables: [
+        ...tables,
+        {
+          schema_name: "dws",
+          table_name: "dws_payment_channel_daily",
+          table_comment: "支付渠道每日汇总",
+          columns: [
+            { name: "stat_date", data_type: "date", comment: "统计日期", sample_values: [] },
+            { name: "pay_channel", data_type: "varchar", comment: "支付渠道", sample_values: [] },
+            { name: "refund_amount", data_type: "decimal", comment: "退款金额", sample_values: [] },
+            { name: "actual_amount", data_type: "decimal", comment: "实付金额", sample_values: [] }
+          ]
+        }
+      ]
+    },
+    tableDocument
+  });
+  const plan = planner.planSemanticSql("今天是5月26号，最近30天各支付渠道退款率排名");
+
+  assert.ok(plan);
+  assert.match(plan.sql, /FROM `dws`\.`dws_payment_channel_daily`/);
+  assert.match(plan.sql, /SELECT `pay_channel`, SUM\(`refund_amount`\) AS refund_amount/);
+  assert.doesNotMatch(plan.sql, /JOIN `dwd`\.`dwd_order_fact`/);
 });
 
 test("category refund rate ranking recalculates rate instead of summing precomputed rate", () => {

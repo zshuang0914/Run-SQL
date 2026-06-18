@@ -1,0 +1,389 @@
+- generic [ref=e1]:
+  - main [ref=e45]:
+    - complementary "Conversation sidebar" [ref=e46]:
+      - generic [ref=e47]:
+        - img [ref=e49]
+        - generic [ref=e52]:
+          - strong [ref=e53]: Run SQL
+          - generic [ref=e54]: Run SQL Workspace
+      - generic [ref=e55]:
+        - button "收起侧边栏" [ref=e56] [cursor=pointer]:
+          - img [ref=e57]
+        - button "新会话" [ref=e59] [cursor=pointer]:
+          - img [ref=e60]
+          - text: 新会话
+      - generic [ref=e62]:
+        - button "数据问答" [ref=e63] [cursor=pointer]:
+          - img [ref=e64]
+          - text: 数据问答
+        - button "搜索会话" [ref=e72] [cursor=pointer]:
+          - img [ref=e73]
+          - text: 搜索会话
+      - generic [ref=e76]:
+        - generic [ref=e77]:
+          - generic [ref=e78]: 执行身份
+          - strong [ref=e79]: admin@runsql.local
+        - generic [ref=e80]:
+          - generic [ref=e81]: 角色
+          - strong [ref=e82]: Owner
+      - generic [ref=e84]: 最近
+      - navigation "Conversations" [ref=e85]:
+        - button "最近 30 天每天订单金额趋势 等待数据问题 06/16 19:01" [ref=e345] [cursor=pointer]:
+          - generic [ref=e87]: 最近 30 天每天订单金额趋势
+          - generic [ref=e88]:
+            - generic [ref=e89]: 等待数据问题
+            - time [ref=e90]: 06/16 19:01
+      - generic [ref=e91]:
+        - generic [ref=e92]:
+          - img [ref=e93]
+          - generic [ref=e97]:
+            - strong [ref=e98]: Run SQL Owner
+            - generic [ref=e99]: Owner
+        - button "设置" [ref=e100] [cursor=pointer]:
+          - img [ref=e101]
+    - generic [ref=e104]:
+      - generic [ref=e105]:
+        - generic [ref=e106]:
+          - generic [ref=e107]:
+            - generic [ref=e108]: Data Agent
+            - heading "Run SQL" [level=1] [ref=e109]
+            - paragraph [ref=e110]: 自然语言查询、只读 SQL、按用户身份执行。
+          - generic [ref=e111]:
+            - generic [ref=e112]:
+              - generic [ref=e113]: DB
+              - strong [ref=e114]: ok
+            - generic [ref=e115]:
+              - generic [ref=e116]: Catalog
+              - strong [ref=e117]: "40"
+            - generic [ref=e118]:
+              - img [ref=e119]
+              - text: 只读
+        - generic [ref=e123]:
+          - article [ref=e124]:
+            - img [ref=e126]
+            - paragraph [ref=e130]: 把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。
+          - article [ref=e205]:
+            - generic [ref=e206]: 最近 30 天每天订单金额趋势
+          - article [ref=e207]:
+            - img [ref=e209]
+            - generic [ref=e212]:
+              - paragraph [ref=e213]: 已生成并执行 SQL，返回 28 行。你可以查看图表、表格、SQL 和召回上下文。
+              - generic [ref=e214]:
+                - generic [ref=e215]:
+                  - generic [ref=e216]: 28 行
+                  - generic [ref=e217]: Schema 匹配 100%
+                  - generic [ref=e218]: Critic 通过
+                  - generic [ref=e219]: 438 ms
+                - generic [ref=e220]:
+                  - button "图表" [ref=e221] [cursor=pointer]:
+                    - img [ref=e222]
+                    - text: 图表
+                  - button "表格" [ref=e224] [cursor=pointer]:
+                    - img [ref=e225]
+                    - text: 表格
+                  - button "SQL" [ref=e227] [cursor=pointer]:
+                    - img [ref=e228]
+                    - text: SQL
+                  - button "上下文" [ref=e231] [cursor=pointer]:
+                    - img [ref=e232]
+                    - text: 上下文
+                - region "查询结果可视化" [ref=e237]:
+                  - generic [ref=e238]:
+                    - generic [ref=e239]:
+                      - heading "查询结果可视化" [level=3] [ref=e240]
+                      - generic [ref=e241]: stat_date / order_amount
+                    - generic [ref=e242]:
+                      - generic [ref=e243]:
+                        - generic [ref=e244]: 总量
+                        - strong [ref=e245]: 3378万
+                      - generic [ref=e246]:
+                        - generic [ref=e247]: 峰值
+                        - strong [ref=e248]: 162万
+                      - generic [ref=e249]:
+                        - generic [ref=e250]: 均值
+                        - strong [ref=e251]: 121万
+                  - application [ref=e255]:
+                    - generic [ref=e269]:
+                      - generic [ref=e270]:
+                        - generic [ref=e272]: 2026-05-18
+                        - generic [ref=e274]: 2026-05-23
+                        - generic [ref=e276]: 2026-05-28
+                        - generic [ref=e278]: 2026-06-02
+                        - generic [ref=e280]: 2026-06-07
+                        - generic [ref=e282]: 2026-06-13
+                      - generic [ref=e283]:
+                        - generic [ref=e285]: "0"
+                        - generic [ref=e287]: 45万
+                        - generic [ref=e289]: 90万
+                        - generic [ref=e291]: 135万
+                        - generic [ref=e293]: 180万
+              - generic [ref=e294]:
+                - img [ref=e295]
+                - generic [ref=e300]: 6,374 tokens
+                - generic [ref=e301]: 单价未配
+              - generic "评价这条回答" [ref=e303]:
+                - button "复制回答" [ref=e304] [cursor=pointer]:
+                  - img [ref=e305]
+                - button "有帮助" [ref=e308] [cursor=pointer]:
+                  - img [ref=e309]
+                - button "没帮助" [ref=e311] [cursor=pointer]:
+                  - img [ref=e312]
+                - generic [ref=e349]: 已记录
+        - generic [ref=e131]:
+          - generic [ref=e149]:
+            - textbox "问一个数据问题..." [ref=e150]
+            - button [disabled] [ref=e151]:
+              - img [ref=e314]
+          - paragraph [ref=e154]: SQL 执行会继承当前登录用户的数据库权限。
+      - complementary "运行上下文" [ref=e155]:
+        - generic [ref=e156]:
+          - generic [ref=e157]:
+            - img [ref=e158]
+            - generic [ref=e161]: 执行身份
+          - strong [ref=e162]: admin@runsql.local
+          - generic [ref=e163]: Owner
+        - generic [ref=e164]:
+          - generic [ref=e165]:
+            - img [ref=e166]
+            - generic [ref=e169]: 系统状态
+          - generic [ref=e170]:
+            - generic [ref=e171]: API
+            - strong [ref=e172]: ok
+          - generic [ref=e173]:
+            - generic [ref=e174]: DB
+            - strong [ref=e175]: ok
+          - generic [ref=e176]:
+            - generic [ref=e177]: Catalog
+            - strong [ref=e178]: 40 tables
+          - generic [ref=e179]:
+            - generic [ref=e180]: Last run
+            - strong [ref=e181]: success
+        - generic [ref=e182]:
+          - generic [ref=e183]:
+            - img [ref=e184]
+            - generic [ref=e188]: 权限边界
+          - generic [ref=e189]:
+            - generic [ref=e190]: SQL 执行
+            - generic [ref=e191]: Trace 可见
+            - generic [ref=e192]: 用户记忆隔离
+        - generic [ref=e193]:
+          - button "刷新 Schema" [ref=e194] [cursor=pointer]:
+            - img [ref=e195]
+            - text: 刷新 Schema
+          - button "设置" [active] [ref=e200] [cursor=pointer]:
+            - img [ref=e201]
+            - text: 设置
+    - dialog "设置" [ref=e353]:
+      - generic [ref=e354]:
+        - generic [ref=e355]:
+          - generic [ref=e356]:
+            - heading "设置" [level=2] [ref=e357]
+            - paragraph [ref=e358]: Run SQL Workspace
+          - button "关闭设置" [ref=e359] [cursor=pointer]:
+            - img [ref=e360]
+        - generic [ref=e363]:
+          - generic [ref=e364]:
+            - generic [ref=e365]:
+              - img [ref=e366]
+              - generic [ref=e370]: 账号
+            - generic [ref=e371]:
+              - generic [ref=e372]:
+                - strong [ref=e373]: Run SQL Owner
+                - generic [ref=e374]: admin@runsql.local
+              - generic [ref=e375]:
+                - img [ref=e376]
+                - text: Owner
+            - generic [ref=e379]:
+              - generic [ref=e380]: 可执行 SQL
+              - generic [ref=e381]: 可看 Trace
+            - button "退出登录" [ref=e382] [cursor=pointer]:
+              - img [ref=e383]
+              - text: 退出登录
+          - generic [ref=e386]:
+            - generic [ref=e387]:
+              - img [ref=e388]
+              - generic [ref=e392]: 数据源
+            - generic [ref=e393]:
+              - generic [ref=e394]: API
+              - strong [ref=e395]: ok
+            - generic [ref=e396]:
+              - generic [ref=e397]: DB
+              - strong [ref=e398]: ok
+            - generic [ref=e399]:
+              - generic [ref=e400]: Catalog
+              - strong [ref=e401]: 40 tables
+            - generic [ref=e402]:
+              - generic [ref=e403]: Last run
+              - strong [ref=e404]: success
+            - button "刷新 Schema" [ref=e405] [cursor=pointer]:
+              - img [ref=e406]
+              - text: 刷新 Schema
+          - generic [ref=e412]:
+            - generic [ref=e413]:
+              - img [ref=e414]
+              - generic [ref=e419]: 用量
+            - generic [ref=e420]:
+              - generic [ref=e421]:
+                - generic [ref=e422]: 当前用户
+                - strong [ref=e423]: 16.2万
+              - generic [ref=e424]:
+                - generic [ref=e425]: 成本
+                - strong [ref=e426]: 单价未配
+            - generic [ref=e427]:
+              - generic [ref=e428]:
+                - generic [ref=e429]: 我
+                - strong [ref=e430]: 16.2万
+              - generic [ref=e431]:
+                - generic [ref=e432]: usr_07...b399
+                - strong [ref=e433]: 34,900
+              - generic [ref=e434]:
+                - generic [ref=e435]: usr_95...8ab6
+                - strong [ref=e436]: 6,670
+          - generic [ref=e437]:
+            - generic [ref=e438]:
+              - img [ref=e439]
+              - generic [ref=e444]: 成员权限
+            - generic [ref=e445]:
+              - generic [ref=e446]:
+                - generic [ref=e447]:
+                  - strong [ref=e448]: Run SQL Owner
+                  - generic [ref=e449]: admin@runsql.local
+                - combobox [disabled] [ref=e450]:
+                  - option "Owner" [selected]
+                  - option "Admin"
+                  - option "Developer"
+                  - option "Analyst"
+                  - option "Viewer"
+                  - option "Auditor"
+              - generic [ref=e451]:
+                - generic [ref=e452]:
+                  - strong [ref=e453]: Analyst
+                  - generic [ref=e454]: analyst@runsql.local
+                - combobox [ref=e455]:
+                  - option "Owner"
+                  - option "Admin"
+                  - option "Developer"
+                  - option "Analyst" [selected]
+                  - option "Viewer"
+                  - option "Auditor"
+              - generic [ref=e456]:
+                - generic [ref=e457]:
+                  - strong [ref=e458]: Developer
+                  - generic [ref=e459]: dev@runsql.local
+                - combobox [ref=e460]:
+                  - option "Owner"
+                  - option "Admin"
+                  - option "Developer" [selected]
+                  - option "Analyst"
+                  - option "Viewer"
+                  - option "Auditor"
+              - generic [ref=e461]:
+                - generic [ref=e462]:
+                  - strong [ref=e463]: Permission Test User A
+                  - generic [ref=e464]: user_a@runsql.local
+                - combobox [ref=e465]:
+                  - option "Owner"
+                  - option "Admin"
+                  - option "Developer"
+                  - option "Analyst" [selected]
+                  - option "Viewer"
+                  - option "Auditor"
+              - generic [ref=e466]:
+                - generic [ref=e467]:
+                  - strong [ref=e468]: Permission Test User B
+                  - generic [ref=e469]: user_b@runsql.local
+                - combobox [ref=e470]:
+                  - option "Owner"
+                  - option "Admin"
+                  - option "Developer"
+                  - option "Analyst" [selected]
+                  - option "Viewer"
+                  - option "Auditor"
+          - generic [ref=e471]:
+            - generic [ref=e472]:
+              - img [ref=e473]
+              - generic [ref=e475]: 反馈后台
+            - generic [ref=e476]:
+              - generic [ref=e477]:
+                - generic [ref=e478]: 最近反馈
+                - strong [ref=e479]: "11"
+              - generic [ref=e480]:
+                - generic [ref=e481]: 点赞
+                - strong [ref=e482]: "10"
+              - generic [ref=e483]:
+                - generic [ref=e484]: 点踩
+                - strong [ref=e485]: "1"
+            - generic [ref=e486]:
+              - article [ref=e487]:
+                - generic [ref=e488]:
+                  - generic [ref=e489]: 点赞
+                  - time [ref=e490]: 5 分钟前
+                - strong [ref=e491]: 最近 30 天每天订单金额趋势
+                - generic [ref=e492]:
+                  - generic [ref=e493]: usr_07...b399
+                  - generic [ref=e494]: data
+                  - generic [ref=e495]: error
+              - article [ref=e496]:
+                - generic [ref=e497]:
+                  - generic [ref=e498]: 点赞
+                  - time [ref=e499]: 5 分钟前
+                - strong [ref=e500]: 最近 30 天每天订单金额趋势
+                - generic [ref=e501]:
+                  - generic [ref=e502]: usr_07...b399
+                  - generic [ref=e503]: data
+                  - generic [ref=e504]: error
+              - article [ref=e505]:
+                - generic [ref=e506]:
+                  - generic [ref=e507]: 点赞
+                  - time [ref=e508]: 5 分钟前
+                - strong [ref=e509]: 最近 30 天每天订单金额趋势
+                - generic [ref=e510]:
+                  - generic [ref=e511]: usr_07...b399
+                  - generic [ref=e512]: data
+                  - generic [ref=e513]: error
+              - article [ref=e514]:
+                - generic [ref=e515]:
+                  - generic [ref=e516]: 点赞
+                  - time [ref=e517]: 25 分钟前
+                - strong [ref=e518]: 最近 30 天每天订单金额趋势
+                - generic [ref=e519]:
+                  - generic [ref=e520]: usr_07...b399
+                  - generic [ref=e521]: data
+                  - generic [ref=e522]: error
+              - article [ref=e523]:
+                - generic [ref=e524]:
+                  - generic [ref=e525]: 点赞
+                  - time [ref=e526]: 25 分钟前
+                - strong [ref=e527]: 最近 30 天每天订单金额趋势
+                - generic [ref=e528]:
+                  - generic [ref=e529]: usr_07...b399
+                  - generic [ref=e530]: data
+                  - generic [ref=e531]: error
+              - article [ref=e532]:
+                - generic [ref=e533]:
+                  - generic [ref=e534]: 点赞
+                  - time [ref=e535]: 25 分钟前
+                - strong [ref=e536]: 最近 30 天每天订单金额趋势
+                - generic [ref=e537]:
+                  - generic [ref=e538]: usr_07...b399
+                  - generic [ref=e539]: data
+                  - generic [ref=e540]: error
+              - article [ref=e541]:
+                - generic [ref=e542]:
+                  - generic [ref=e543]: 点赞
+                  - time [ref=e544]: 25 分钟前
+                - strong [ref=e545]: 最近 30 天每天订单金额趋势
+                - generic [ref=e546]:
+                  - generic [ref=e547]: usr_07...b399
+                  - generic [ref=e548]: data
+                  - generic [ref=e549]: error
+              - article [ref=e550]:
+                - generic [ref=e551]:
+                  - generic [ref=e552]: 点赞
+                  - time [ref=e553]: 25 分钟前
+                - strong [ref=e554]: 最近 30 天每天订单金额趋势
+                - generic [ref=e555]:
+                  - generic [ref=e556]: usr_07...b399
+                  - generic [ref=e557]: data
+                  - generic [ref=e558]: error
+  - generic [ref=e316]: "0"

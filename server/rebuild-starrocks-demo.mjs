@@ -10,7 +10,9 @@ const allowRemoteRebuild = process.argv.includes("--allow-remote");
 const starrocksHost = process.env.STARROCKS_HOST ?? "localhost";
 const dataDir = process.env.NL2SQL_DATA_DIR ?? path.join(process.cwd(), "server", "data");
 const catalogPath = path.join(dataDir, "catalog.json");
-const asOfDate = "2026-05-26";
+const asOfDate = process.env.DEMO_AS_OF_DATE ?? todayInTimeZone("Asia/Shanghai");
+const demoDays = Number(process.env.DEMO_DAYS ?? 60);
+const startDate = process.env.DEMO_START_DATE ?? addDays(asOfDate, -(demoDays - 1));
 
 if (!rebuildConfirmed) {
   console.error("Refusing to rebuild without --yes because this drops demo warehouse schemas: ads,dws,dwb,dwd,dim,ods.");
@@ -479,8 +481,8 @@ async function createTables() {
 }
 
 function buildOdsRows() {
-  const rng = createRng(20260526);
-  const dates = enumerateDates("2026-04-27", asOfDate);
+  const rng = createRng(Number(asOfDate.replaceAll("-", "")) || 20260526);
+  const dates = enumerateDates(startDate, asOfDate);
   const provinceCity = [
     ["上海", "上海"],
     ["北京", "北京"],
@@ -509,7 +511,7 @@ function buildOdsRows() {
     ["母婴玩具", "儿童玩具", ["童星", "小宇宙", "木木"]]
   ];
 
-  const users = Array.from({ length: 800 }, (_, index) => {
+  const users = Array.from({ length: 1600 }, (_, index) => {
     const userId = 100001 + index;
     const [province, city] = choose(rng, provinceCity);
     const registerDate = addDays("2025-11-01", int(rng, 0, 205));
@@ -529,7 +531,7 @@ function buildOdsRows() {
     };
   });
 
-  const products = Array.from({ length: 120 }, (_, index) => {
+  const products = Array.from({ length: 240 }, (_, index) => {
     const productId = 200001 + index;
     const [categoryL1, categoryL2, brands] = choose(rng, categories);
     const brand = choose(rng, brands);
@@ -563,8 +565,12 @@ function buildOdsRows() {
 
   for (const date of dates) {
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-    const seasonalBoost = ["2026-05-01", "2026-05-02", "2026-05-20"].includes(date) ? 35 : 0;
-    const orderCount = int(rng, weekday === 0 || weekday === 6 ? 105 : 75, weekday === 0 || weekday === 6 ? 170 : 130) + seasonalBoost;
+    const seasonalBoost = ["05-01", "05-02", "05-20", "06-01", "06-18", "11-11", "12-12"].includes(date.slice(5))
+      ? 80
+      : 0;
+    const orderCount =
+      int(rng, weekday === 0 || weekday === 6 ? 220 : 160, weekday === 0 || weekday === 6 ? 340 : 260) +
+      seasonalBoost;
     for (let index = 0; index < orderCount; index += 1) {
       const user = choose(rng, users);
       const [province, city] = rng() < 0.75 ? [user.province, user.city] : choose(rng, provinceCity);
@@ -683,7 +689,7 @@ function buildOdsRows() {
       orderId += 1;
     }
 
-    const browseCount = int(rng, 380, 720);
+    const browseCount = int(rng, 900, 1600);
     for (let index = 0; index < browseCount; index += 1) {
       const user = choose(rng, users);
       const product = choose(rng, products);
@@ -1191,6 +1197,15 @@ function addDays(date, days) {
   const next = new Date(`${date}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);
   return next.toISOString().slice(0, 10);
+}
+
+function todayInTimeZone(timeZone) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
 }
 
 function enumerateDates(start, end) {

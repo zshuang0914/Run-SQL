@@ -1,0 +1,27 @@
+services:
+  langgraph-postgres:
+    image: postgres:16-alpine
+    container_name: run-sql-langgraph-postgres
+    restart: unless-stopped
+    ports:
+      - "15432:5432"
+    environment:
+      POSTGRES_USER: ${LANGGRAPH_POSTGRES_USER:-runsql}
+      POSTGRES_PASSWORD: ${LANGGRAPH_POSTGRES_PASSWORD:-runsql_checkpoint_dev}
+      POSTGRES_DB: ${LANGGRAPH_POSTGRES_DB:-runsql_langgraph}
+    volumes:
+      - langgraph_postgres_data:/var/lib/postgresql/data
+
+  qdrant:
+    image: qdrant/qdrant:v1.18.0
+    container_name: run-sql-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  langgraph_postgres_data:
+  qdrant_storage:

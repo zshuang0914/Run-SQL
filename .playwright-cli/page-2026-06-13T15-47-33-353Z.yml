@@ -1,0 +1,46 @@
+- main [ref=e50]:
+  - complementary "Conversation sidebar" [ref=e51]:
+    - generic [ref=e52]:
+      - button "收起侧边栏" [ref=e53] [cursor=pointer]:
+        - img [ref=e54]
+      - button "新会话" [ref=e56] [cursor=pointer]:
+        - img [ref=e57]
+        - text: 新会话
+    - button "搜索会话" [ref=e59] [cursor=pointer]:
+      - img [ref=e60]
+      - text: 搜索会话
+    - generic [ref=e64]: 最近
+    - navigation "Conversations" [ref=e65]:
+      - button "最近30天各支付渠道退款率排名" [ref=e123] [cursor=pointer]:
+        - generic [ref=e67]: 最近30天各支付渠道退款率排名
+    - generic [ref=e68]:
+      - generic [ref=e69]:
+        - img [ref=e70]
+        - generic [ref=e74]:
+          - strong [ref=e75]: Run SQL Owner
+          - generic [ref=e76]: Owner
+      - button "设置" [ref=e77] [cursor=pointer]:
+        - img [ref=e78]
+  - generic [ref=e81]:
+    - generic [ref=e82]:
+      - generic [ref=e83]:
+        - heading "Run SQL" [level=1] [ref=e84]
+        - paragraph [ref=e85]: 用自然语言提问；系统会先补齐口径，再生成只读 SQL。
+      - generic [ref=e86]:
+        - img [ref=e87]
+        - text: 只读网关
+    - generic [ref=e91]:
+      - article [ref=e92]:
+        - img [ref=e94]
+        - paragraph [ref=e98]: 把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。
+      - article [ref=e124]:
+        - generic [ref=e125]: 最近30天各支付渠道退款率排名
+      - article [ref=e126]:
+        - img [ref=e128]
+        - paragraph [ref=e131]: 正在理解你的需求...
+    - generic [ref=e99]:
+      - generic [ref=e117]:
+        - textbox "问一个数据问题，例如：各品类 GMV 排名" [active] [ref=e118]
+        - button [disabled] [ref=e119]:
+          - img [ref=e132]
+      - paragraph [ref=e122]: 问题足够明确后才会生成 SQL，并通过只读网关执行。

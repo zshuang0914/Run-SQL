@@ -1,0 +1,348 @@
+- main [ref=e25]:
+  - complementary [ref=e26]:
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - img [ref=e29]
+        - generic [ref=e33]: Run SQL Knowledge
+      - navigation [ref=e34]:
+        - button "知识库" [ref=e35]:
+          - img [ref=e36]
+          - text: 知识库
+        - button "Trace" [active] [ref=e40]:
+          - img [ref=e41]
+          - text: Trace
+        - link "返回 Run SQL" [ref=e43] [cursor=pointer]:
+          - /url: http://127.0.0.1:5173
+        - link "Qdrant Console" [ref=e44] [cursor=pointer]:
+          - /url: http://127.0.0.1:6333/dashboard
+    - generic [ref=e45]:
+      - strong [ref=e46]: Run SQL Owner
+      - generic [ref=e47]: Owner
+      - button "退出" [ref=e48]:
+        - img [ref=e49]
+        - text: 退出
+  - generic [ref=e52]:
+    - generic [ref=e574]:
+      - generic [ref=e575]:
+        - heading "Trace 后台" [level=1] [ref=e576]
+        - paragraph [ref=e577]: 查看用户问题进入系统后的执行步骤、工具调用、LLM 调用和执行结果链路。
+      - button "刷新 Trace" [ref=e578]:
+        - img [ref=e579]
+        - text: 刷新 Trace
+    - generic [ref=e584]:
+      - generic [ref=e585]:
+        - button "最近30天各支付渠道退款率排名 成功 · 06/13 23:33:51" [ref=e586]:
+          - strong [ref=e587]: 最近30天各支付渠道退款率排名
+          - generic [ref=e588]: 成功 · 06/13 23:33:51
+        - button "最近30天各支付渠道退款率排名 阻断 · 06/13 23:31:44" [ref=e589]:
+          - strong [ref=e590]: 最近30天各支付渠道退款率排名
+          - generic [ref=e591]: 阻断 · 06/13 23:31:44
+        - button "最近30天各支付渠道退款率排名 成功 · 06/13 23:23:51" [ref=e592]:
+          - strong [ref=e593]: 最近30天各支付渠道退款率排名
+          - generic [ref=e594]: 成功 · 06/13 23:23:51
+        - button "最近30天各支付渠道退款率排名 阻断 · 06/13 22:27:40" [ref=e595]:
+          - strong [ref=e596]: 最近30天各支付渠道退款率排名
+          - generic [ref=e597]: 阻断 · 06/13 22:27:40
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 15:15:25" [ref=e598]:
+          - strong [ref=e599]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e600]: 阻断 · 06/05 15:15:25
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:59:10" [ref=e601]:
+          - strong [ref=e602]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e603]: 阻断 · 06/05 14:59:10
+        - button "最近30天各支付渠道的退款率排名 成功 · 06/05 14:57:41" [ref=e604]:
+          - strong [ref=e605]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e606]: 成功 · 06/05 14:57:41
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:56:33" [ref=e607]:
+          - strong [ref=e608]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e609]: 阻断 · 06/05 14:56:33
+        - button "最近30天各支付渠道的退款率排名 成功 · 06/05 14:52:30" [ref=e610]:
+          - strong [ref=e611]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e612]: 成功 · 06/05 14:52:30
+        - button "最近30天各支付渠道的退款率排名 成功 · 06/05 14:49:48" [ref=e613]:
+          - strong [ref=e614]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e615]: 成功 · 06/05 14:49:48
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:44:25" [ref=e616]:
+          - strong [ref=e617]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e618]: 阻断 · 06/05 14:44:25
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:43:58" [ref=e619]:
+          - strong [ref=e620]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e621]: 阻断 · 06/05 14:43:58
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:43:31" [ref=e622]:
+          - strong [ref=e623]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e624]: 阻断 · 06/05 14:43:31
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:32:45" [ref=e625]:
+          - strong [ref=e626]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e627]: 阻断 · 06/05 14:32:45
+        - button "你好 成功 · 06/05 14:29:21" [ref=e628]:
+          - strong [ref=e629]: 你好
+          - generic [ref=e630]: 成功 · 06/05 14:29:21
+        - button "你好，你叫什么名字 成功 · 06/05 14:28:24" [ref=e631]:
+          - strong [ref=e632]: 你好，你叫什么名字
+          - generic [ref=e633]: 成功 · 06/05 14:28:24
+        - button "从现在开始你叫小美，是我的s q l 成功 · 06/05 14:28:11" [ref=e634]:
+          - strong [ref=e635]: 从现在开始你叫小美，是我的s q l
+          - generic [ref=e636]: 成功 · 06/05 14:28:11
+        - button "你是谁 成功 · 06/05 14:26:02" [ref=e637]:
+          - strong [ref=e638]: 你是谁
+          - generic [ref=e639]: 成功 · 06/05 14:26:02
+        - button "你好 成功 · 06/05 14:25:57" [ref=e640]:
+          - strong [ref=e641]: 你好
+          - generic [ref=e642]: 成功 · 06/05 14:25:57
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:23:55" [ref=e643]:
+          - strong [ref=e644]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e645]: 阻断 · 06/05 14:23:55
+        - button "各支付渠道的支付金额分布 成功 · 06/05 14:10:48" [ref=e646]:
+          - strong [ref=e647]: 各支付渠道的支付金额分布
+          - generic [ref=e648]: 成功 · 06/05 14:10:48
+        - button "LangSmith验证2：最近30天每天GMV趋势 成功 · 06/05 11:54:55" [ref=e649]:
+          - strong [ref=e650]: LangSmith验证2：最近30天每天GMV趋势
+          - generic [ref=e651]: 成功 · 06/05 11:54:55
+        - button "LangSmith验证：最近30天各品类GMV 成功 · 06/05 11:52:57" [ref=e652]:
+          - strong [ref=e653]: LangSmith验证：最近30天各品类GMV
+          - generic [ref=e654]: 成功 · 06/05 11:52:57
+        - button "各品类的GMV 成功 · 06/05 11:48:12" [ref=e655]:
+          - strong [ref=e656]: 各品类的GMV
+          - generic [ref=e657]: 成功 · 06/05 11:48:12
+        - button "你好 成功 · 06/05 11:45:28" [ref=e658]:
+          - strong [ref=e659]: 你好
+          - generic [ref=e660]: 成功 · 06/05 11:45:28
+        - button "各渠道GMV排名 成功 · 06/04 17:20:17" [ref=e661]:
+          - strong [ref=e662]: 各渠道GMV排名
+          - generic [ref=e663]: 成功 · 06/04 17:20:17
+        - button "最近30天每天GMV趋势 成功 · 06/04 17:19:34" [ref=e664]:
+          - strong [ref=e665]: 最近30天每天GMV趋势
+          - generic [ref=e666]: 成功 · 06/04 17:19:34
+        - button "最近30天每天GMV趋势 成功 · 06/04 16:41:19" [ref=e667]:
+          - strong [ref=e668]: 最近30天每天GMV趋势
+          - generic [ref=e669]: 成功 · 06/04 16:41:19
+        - button "最近30天每天GMV趋势 成功 · 06/04 14:58:31" [ref=e670]:
+          - strong [ref=e671]: 最近30天每天GMV趋势
+          - generic [ref=e672]: 成功 · 06/04 14:58:31
+        - button "各品类的GMV 成功 · 06/04 11:49:05" [ref=e673]:
+          - strong [ref=e674]: 各品类的GMV
+          - generic [ref=e675]: 成功 · 06/04 11:49:05
+      - generic [ref=e676]:
+        - generic [ref=e677]:
+          - generic [ref=e678]:
+            - generic [ref=e679]: Status
+            - strong [ref=e680]: 成功
+          - generic [ref=e681]:
+            - generic [ref=e682]: Elapsed
+            - strong [ref=e683]: 21315 ms
+          - generic [ref=e684]:
+            - generic [ref=e685]: Skill
+            - strong [ref=e686]: nl2sql
+          - generic [ref=e687]:
+            - generic [ref=e688]: Run ID
+            - strong [ref=e689]: 3696ce33...15499f
+          - generic [ref=e690]:
+            - generic [ref=e691]: LangSmith
+            - strong [ref=e692]: b0235dc4...18ec45
+        - generic [ref=e693]:
+          - generic [ref=e694]: 用户问题
+          - strong [ref=e695]: 最近30天各支付渠道退款率排名
+        - generic [ref=e696]:
+          - heading "执行步骤" [level=2] [ref=e697]:
+            - img [ref=e698]
+            - text: 执行步骤
+          - generic [ref=e701]:
+            - group [ref=e702]:
+              - generic "安全检查 输入安全检查通过。 完成" [ref=e703] [cursor=pointer]:
+                - strong [ref=e705]: 安全检查
+                - emphasis [ref=e706]: 输入安全检查通过。
+                - generic [ref=e707]: 完成
+            - group [ref=e708]:
+              - generic "意图判断 意图判断为 data。 完成" [ref=e709] [cursor=pointer]:
+                - strong [ref=e711]: 意图判断
+                - emphasis [ref=e712]: 意图判断为 data。
+                - generic [ref=e713]: 完成
+            - group [ref=e714]:
+              - generic "Schema 召回 召回 6 张相关表。 完成" [ref=e715] [cursor=pointer]:
+                - strong [ref=e717]: Schema 召回
+                - emphasis [ref=e718]: 召回 6 张相关表。
+                - generic [ref=e719]: 完成
+            - group [ref=e720]:
+              - generic "语义层 识别 1 个指标语义约束。 完成" [ref=e721] [cursor=pointer]:
+                - strong [ref=e723]: 语义层
+                - emphasis [ref=e724]: 识别 1 个指标语义约束。
+                - generic [ref=e725]: 完成
+            - group [ref=e726]:
+              - generic "SQL 生成 已生成候选 SQL。 完成" [ref=e727] [cursor=pointer]:
+                - strong [ref=e729]: SQL 生成
+                - emphasis [ref=e730]: 已生成候选 SQL。
+                - generic [ref=e731]: 完成
+            - group [ref=e732]:
+              - generic "Schema 校验 Schema 校验通过。 完成" [ref=e733] [cursor=pointer]:
+                - strong [ref=e735]: Schema 校验
+                - emphasis [ref=e736]: Schema 校验通过。
+                - generic [ref=e737]: 完成
+            - group [ref=e738]:
+              - generic "SQL Critic SQL critic 校验通过。 完成" [ref=e739] [cursor=pointer]:
+                - strong [ref=e741]: SQL Critic
+                - emphasis [ref=e742]: SQL critic 校验通过。
+                - generic [ref=e743]: 完成
+            - group [ref=e744]:
+              - generic "执行 SQL SQL 执行完成，返回 4 行。 完成" [ref=e745] [cursor=pointer]:
+                - strong [ref=e747]: 执行 SQL
+                - emphasis [ref=e748]: SQL 执行完成，返回 4 行。
+                - generic [ref=e749]: 完成
+            - group [ref=e750]:
+              - generic "结果整理 已整理回答、图表和后续动作。 完成" [ref=e751] [cursor=pointer]:
+                - strong [ref=e753]: 结果整理
+                - emphasis [ref=e754]: 已整理回答、图表和后续动作。
+                - generic [ref=e755]: 完成
+        - generic [ref=e756]:
+          - heading "详细事件" [level=2] [ref=e757]:
+            - img [ref=e758]
+            - text: 详细事件
+          - generic [ref=e760]:
+            - group [ref=e761]:
+              - generic "Run 开始 start 06/13 23:33:30" [ref=e762] [cursor=pointer]:
+                - strong [ref=e764]: Run 开始
+                - emphasis [ref=e765]: start
+                - generic [ref=e766]: 06/13 23:33:30
+            - group [ref=e767]:
+              - generic "记忆解析 memory 06/13 23:33:30" [ref=e768] [cursor=pointer]:
+                - strong [ref=e770]: 记忆解析
+                - emphasis [ref=e771]: memory
+                - generic [ref=e772]: 06/13 23:33:30
+            - group [ref=e773]:
+              - generic "技能开始 nl2sql 06/13 23:33:30" [ref=e774] [cursor=pointer]:
+                - strong [ref=e776]: 技能开始
+                - emphasis [ref=e777]: nl2sql
+                - generic [ref=e778]: 06/13 23:33:30
+            - group [ref=e779]:
+              - generic "工具开始 catalog.search_tables 06/13 23:33:30" [ref=e780] [cursor=pointer]:
+                - strong [ref=e782]: 工具开始
+                - emphasis [ref=e783]: catalog.search_tables
+                - generic [ref=e784]: 06/13 23:33:30
+            - group [ref=e785]:
+              - generic "工具完成 catalog.search_tables 06/13 23:33:31" [ref=e786] [cursor=pointer]:
+                - strong [ref=e788]: 工具完成
+                - emphasis [ref=e789]: catalog.search_tables
+                - generic [ref=e790]: 06/13 23:33:31
+            - group [ref=e791]:
+              - generic "工具开始 semantic.resolve_question 06/13 23:33:31" [ref=e792] [cursor=pointer]:
+                - strong [ref=e794]: 工具开始
+                - emphasis [ref=e795]: semantic.resolve_question
+                - generic [ref=e796]: 06/13 23:33:31
+            - group [ref=e797]:
+              - generic "工具完成 semantic.resolve_question 06/13 23:33:31" [ref=e798] [cursor=pointer]:
+                - strong [ref=e800]: 工具完成
+                - emphasis [ref=e801]: semantic.resolve_question
+                - generic [ref=e802]: 06/13 23:33:31
+            - group [ref=e803]:
+              - generic "工具开始 sql.generate 06/13 23:33:31" [ref=e804] [cursor=pointer]:
+                - strong [ref=e806]: 工具开始
+                - emphasis [ref=e807]: sql.generate
+                - generic [ref=e808]: 06/13 23:33:31
+            - group [ref=e809]:
+              - generic "LLM 用量 06/13 23:33:47" [ref=e810] [cursor=pointer]:
+                - strong [ref=e812]: LLM 用量
+                - emphasis
+                - generic [ref=e813]: 06/13 23:33:47
+            - group [ref=e814]:
+              - generic "工具完成 sql.generate 06/13 23:33:47" [ref=e815] [cursor=pointer]:
+                - strong [ref=e817]: 工具完成
+                - emphasis [ref=e818]: sql.generate
+                - generic [ref=e819]: 06/13 23:33:47
+            - group [ref=e820]:
+              - generic "工具开始 sql.critic 06/13 23:33:47" [ref=e821] [cursor=pointer]:
+                - strong [ref=e823]: 工具开始
+                - emphasis [ref=e824]: sql.critic
+                - generic [ref=e825]: 06/13 23:33:47
+            - group [ref=e826]:
+              - generic "工具完成 sql.critic 06/13 23:33:47" [ref=e827] [cursor=pointer]:
+                - strong [ref=e829]: 工具完成
+                - emphasis [ref=e830]: sql.critic
+                - generic [ref=e831]: 06/13 23:33:47
+            - group [ref=e832]:
+              - generic "工具开始 sql.repair 06/13 23:33:47" [ref=e833] [cursor=pointer]:
+                - strong [ref=e835]: 工具开始
+                - emphasis [ref=e836]: sql.repair
+                - generic [ref=e837]: 06/13 23:33:47
+            - group [ref=e838]:
+              - generic "LLM 用量 06/13 23:33:51" [ref=e839] [cursor=pointer]:
+                - strong [ref=e841]: LLM 用量
+                - emphasis
+                - generic [ref=e842]: 06/13 23:33:51
+            - group [ref=e843]:
+              - generic "工具完成 sql.repair 06/13 23:33:51" [ref=e844] [cursor=pointer]:
+                - strong [ref=e846]: 工具完成
+                - emphasis [ref=e847]: sql.repair
+                - generic [ref=e848]: 06/13 23:33:51
+            - group [ref=e849]:
+              - generic "工具开始 sql.critic 06/13 23:33:51" [ref=e850] [cursor=pointer]:
+                - strong [ref=e852]: 工具开始
+                - emphasis [ref=e853]: sql.critic
+                - generic [ref=e854]: 06/13 23:33:51
+            - group [ref=e855]:
+              - generic "工具完成 sql.critic 06/13 23:33:51" [ref=e856] [cursor=pointer]:
+                - strong [ref=e858]: 工具完成
+                - emphasis [ref=e859]: sql.critic
+                - generic [ref=e860]: 06/13 23:33:51
+            - group [ref=e861]:
+              - generic "工具开始 sql.execute 06/13 23:33:51" [ref=e862] [cursor=pointer]:
+                - strong [ref=e864]: 工具开始
+                - emphasis [ref=e865]: sql.execute
+                - generic [ref=e866]: 06/13 23:33:51
+            - group [ref=e867]:
+              - generic "工具完成 sql.execute 06/13 23:33:51" [ref=e868] [cursor=pointer]:
+                - strong [ref=e870]: 工具完成
+                - emphasis [ref=e871]: sql.execute
+                - generic [ref=e872]: 06/13 23:33:51
+            - group [ref=e873]:
+              - generic "技能完成 nl2sql 06/13 23:33:51" [ref=e874] [cursor=pointer]:
+                - strong [ref=e876]: 技能完成
+                - emphasis [ref=e877]: nl2sql
+                - generic [ref=e878]: 06/13 23:33:51
+            - group [ref=e879]:
+              - generic "安全检查 safety 06/13 23:33:51" [ref=e880] [cursor=pointer]:
+                - strong [ref=e882]: 安全检查
+                - emphasis [ref=e883]: safety
+                - generic [ref=e884]: 06/13 23:33:51
+            - group [ref=e885]:
+              - generic "意图判断 intent 06/13 23:33:51" [ref=e886] [cursor=pointer]:
+                - strong [ref=e888]: 意图判断
+                - emphasis [ref=e889]: intent
+                - generic [ref=e890]: 06/13 23:33:51
+            - group [ref=e891]:
+              - generic "Schema 召回 retrieve 06/13 23:33:51" [ref=e892] [cursor=pointer]:
+                - strong [ref=e894]: Schema 召回
+                - emphasis [ref=e895]: retrieve
+                - generic [ref=e896]: 06/13 23:33:51
+            - group [ref=e897]:
+              - generic "语义层 semantic_layer 06/13 23:33:51" [ref=e898] [cursor=pointer]:
+                - strong [ref=e900]: 语义层
+                - emphasis [ref=e901]: semantic_layer
+                - generic [ref=e902]: 06/13 23:33:51
+            - group [ref=e903]:
+              - generic "SQL 生成 generate_sql 06/13 23:33:51" [ref=e904] [cursor=pointer]:
+                - strong [ref=e906]: SQL 生成
+                - emphasis [ref=e907]: generate_sql
+                - generic [ref=e908]: 06/13 23:33:51
+            - group [ref=e909]:
+              - generic "Schema 校验 schema_validation 06/13 23:33:51" [ref=e910] [cursor=pointer]:
+                - strong [ref=e912]: Schema 校验
+                - emphasis [ref=e913]: schema_validation
+                - generic [ref=e914]: 06/13 23:33:51
+            - group [ref=e915]:
+              - generic "SQL Critic critic 06/13 23:33:51" [ref=e916] [cursor=pointer]:
+                - strong [ref=e918]: SQL Critic
+                - emphasis [ref=e919]: critic
+                - generic [ref=e920]: 06/13 23:33:51
+            - group [ref=e921]:
+              - generic "执行 SQL execute 06/13 23:33:51" [ref=e922] [cursor=pointer]:
+                - strong [ref=e924]: 执行 SQL
+                - emphasis [ref=e925]: execute
+                - generic [ref=e926]: 06/13 23:33:51
+            - group [ref=e927]:
+              - generic "结果整理 analyze 06/13 23:33:51" [ref=e928] [cursor=pointer]:
+                - strong [ref=e930]: 结果整理
+                - emphasis [ref=e931]: analyze
+                - generic [ref=e932]: 06/13 23:33:51
+            - group [ref=e933]:
+              - generic "Run 完成 nl2sql 06/13 23:33:51" [ref=e934] [cursor=pointer]:
+                - strong [ref=e936]: Run 完成
+                - emphasis [ref=e937]: nl2sql
+                - generic [ref=e938]: 06/13 23:33:51

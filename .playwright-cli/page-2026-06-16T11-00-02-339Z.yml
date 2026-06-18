@@ -1,0 +1,40 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - img [ref=e6]
+    - heading "Run SQL" [level=1] [ref=e9]
+    - paragraph [ref=e10]: 企业数据智能体工作台。登录后系统会按用户、角色和数据权限记录查询、成本、反馈和 trace。
+    - generic [ref=e11]:
+      - generic [ref=e12]:
+        - generic [ref=e13]: API
+        - strong [ref=e14]: checking
+      - generic [ref=e15]:
+        - generic [ref=e16]: DB
+        - strong [ref=e17]: checking
+      - generic [ref=e18]:
+        - generic [ref=e19]: Catalog
+        - strong [ref=e20]: 0 tables
+  - generic [ref=e21]:
+    - generic [ref=e22]:
+      - heading "登录" [level=2] [ref=e23]
+      - generic [ref=e24]: Workspace Access
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - text: 工作邮箱
+        - textbox "工作邮箱" [ref=e27]: admin@runsql.local
+      - generic [ref=e28]:
+        - text: 密码
+        - textbox "密码" [ref=e29]: RunSQL@2026
+      - button "登录工作台" [ref=e30] [cursor=pointer]:
+        - img [ref=e31]
+        - text: 登录工作台
+    - generic [ref=e34]:
+      - generic [ref=e35]: 本地开发账号
+      - button "owner admin@runsql.local" [ref=e36] [cursor=pointer]:
+        - strong [ref=e37]: owner
+        - emphasis [ref=e38]: admin@runsql.local
+      - button "analyst analyst@runsql.local" [ref=e39] [cursor=pointer]:
+        - strong [ref=e40]: analyst
+        - emphasis [ref=e41]: analyst@runsql.local
+      - button "developer dev@runsql.local" [ref=e42] [cursor=pointer]:
+        - strong [ref=e43]: developer
+        - emphasis [ref=e44]: dev@runsql.local

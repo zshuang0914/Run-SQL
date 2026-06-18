@@ -6,11 +6,26 @@ import { test } from "node:test";
 
 const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "run-sql-api-contract-"));
 process.env.NL2SQL_DATA_DIR = dataDir;
+process.env.RUNSQL_REPOSITORY_PROVIDER = "json";
 process.env.DASHSCOPE_API_KEY = "";
 process.env.QWEN_API_KEY = "";
 process.env.OPENAI_API_KEY = "";
+process.env.ENABLE_DETERMINISTIC_SQL_PLANNER = "true";
+process.env.ENABLE_LANGFUSE = "false";
+process.env.ENABLE_LANGSMITH = "false";
+process.env.VECTOR_DB_PROVIDER = "local";
+process.env.MEMORY_STORE_PROVIDER = "jsonl";
 
-const { handleQuery, observabilityPayload, setCatalogForTests, summarizeAuditItems } = await import("./index.mjs");
+const {
+  agentMemoryPayload,
+  handleQuery,
+  observabilityPayload,
+  recordFeedback,
+  saveAgentMemoryItem,
+  setCatalogForTests,
+  summarizeAuditItems,
+  usagePayload
+} = await import("./index.mjs");
 
 const fixtureCatalog = {
   terms: [
@@ -129,6 +144,19 @@ const fixtureCatalog = {
       ]
     },
     {
+      schema_name: "dwd",
+      table_name: "dwd_payment_fact",
+      table_comment: "支付明细事实",
+      columns: [
+        { name: "payment_id", data_type: "varchar", comment: "支付流水ID", sample_values: [] },
+        { name: "order_id", data_type: "varchar", comment: "订单ID", sample_values: [] },
+        { name: "payment_time", data_type: "datetime", comment: "支付时间", sample_values: [] },
+        { name: "stat_date", data_type: "date", comment: "支付日期", sample_values: [] },
+        { name: "pay_channel", data_type: "varchar", comment: "支付渠道", sample_values: ["支付宝"] },
+        { name: "pay_amount", data_type: "decimal", comment: "支付金额", sample_values: [] }
+      ]
+    },
+    {
       schema_name: "dwb",
       table_name: "dwb_order_wide",
       table_comment: "订单宽表",
@@ -166,6 +194,90 @@ test("query contract rejects too-short questions without binding a port", async 
   const response = await handleQuery({ question: "?" });
   assert.equal(response.status, 400);
   assert.deepEqual(response.body, { detail: "question 太短" });
+});
+
+test("query contract uses LLM for ordinary chat replies", async () => {
+  useFixtureCatalog();
+  const originalFetch = globalThis.fetch;
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  const originalModel = process.env.OPENAI_MODEL;
+  process.env.OPENAI_API_KEY = "test-key";
+  process.env.OPENAI_BASE_URL = "https://llm.test/v1";
+  process.env.OPENAI_MODEL = "test-model";
+  globalThis.fetch = async () => {
+    const content = "当然可以。今天先从一个轻松的话题开始吧。";
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  try {
+    const response = await handleQuery({ question: "讲个轻松点的笑话" });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.intent, "chat");
+    assert.equal(response.body.explanation, "当然可以。今天先从一个轻松的话题开始吧。");
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv("OPENAI_API_KEY", originalApiKey);
+    restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
+    restoreEnv("OPENAI_MODEL", originalModel);
+  }
+});
+
+test("query contract falls back to deepseek-v4-flash when the primary LLM fails", async () => {
+  useFixtureCatalog();
+  const originalFetch = globalThis.fetch;
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  const originalModel = process.env.OPENAI_MODEL;
+  const originalFallbackModels = process.env.LLM_FALLBACK_MODELS;
+  const originalDeepSeekKey = process.env.DEEPSEEK_API_KEY;
+  const originalDeepSeekBaseUrl = process.env.DEEPSEEK_BASE_URL;
+  const requestedModels = [];
+  const requestedUrls = [];
+  process.env.OPENAI_API_KEY = "test-key";
+  process.env.OPENAI_BASE_URL = "https://llm.test/v1";
+  process.env.OPENAI_MODEL = "primary-model";
+  process.env.LLM_FALLBACK_MODELS = "deepseek-v4-flash";
+  process.env.DEEPSEEK_API_KEY = "deepseek-test-key";
+  process.env.DEEPSEEK_BASE_URL = "https://deepseek.test/v1";
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(String(init.body));
+    requestedModels.push(body.model);
+    requestedUrls.push(String(url));
+    if (body.model === "primary-model") {
+      return new Response(JSON.stringify({ error: { code: "ServiceUnavailable", message: "primary model unavailable" } }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    const content = "备用模型已经接上了。";
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  try {
+    const response = await handleQuery({ question: "讲个轻松点的笑话" });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.intent, "chat");
+    assert.equal(response.body.explanation, "备用模型已经接上了。");
+    assert.deepEqual(requestedModels, ["primary-model", "deepseek-v4-flash"]);
+    assert.deepEqual(requestedUrls, ["https://llm.test/v1/chat/completions", "https://deepseek.test/v1/chat/completions"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv("OPENAI_API_KEY", originalApiKey);
+    restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
+    restoreEnv("OPENAI_MODEL", originalModel);
+    restoreEnv("LLM_FALLBACK_MODELS", originalFallbackModels);
+    restoreEnv("DEEPSEEK_API_KEY", originalDeepSeekKey);
+    restoreEnv("DEEPSEEK_BASE_URL", originalDeepSeekBaseUrl);
+  }
 });
 
 test("query contract blocks hostile prompt content before NL2SQL planning", async () => {
@@ -211,6 +323,19 @@ test("query contract returns clarify options for underspecified data requests", 
   assert.ok(response.body.clarification_options.includes("看最近30天GMV趋势"));
 });
 
+test("query contract clarifies vague analysis report requests before SQL generation", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({ question: "根据这数据帮我分析一下最近30天的数据，给我一个分析报告" });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "clarify");
+  assert.equal(response.body.sql, "");
+  assert.equal(response.body.result, null);
+  assert.deepEqual(response.body.diagnostics.clarification_reasons, ["missing_analysis_focus"]);
+  assert.match(response.body.explanation, /分析目标/);
+  assert.ok(response.body.clarification_options.includes("分析最近30天GMV、订单数和退款率"));
+});
+
 test("query contract supports clarify follow-up suggestions as data requests", async () => {
   useFixtureCatalog();
   const clarifyResponse = await handleQuery({ question: "帮我看看订单" });
@@ -223,6 +348,32 @@ test("query contract supports clarify follow-up suggestions as data requests", a
   assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
   assert.match(response.body.sql, /SUM\(`actual_amount`\) AS gmv/);
   assert.equal(response.body.diagnostics.decision, "planned");
+});
+
+test("query contract uses clarify context before continuing after a short follow-up", async () => {
+  useFixtureCatalog();
+  const clarifyResponse = await handleQuery({
+    question: "根据这数据帮我分析一下最近30天的数据，给我一个分析报告"
+  });
+  const response = await handleQuery({
+    question: "看GMV趋势",
+    execute: false,
+    conversation_history: [
+      { role: "user", content: "根据这数据帮我分析一下最近30天的数据，给我一个分析报告" },
+      {
+        role: "assistant",
+        content: clarifyResponse.body.explanation,
+        response: clarifyResponse.body
+      }
+    ]
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.result, null);
+  assert.equal(response.body.diagnostics.memory.used_conversation_memory, true);
+  assert.match(response.body.diagnostics.memory.effective_question, /最近30天GMV/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`|FROM dws\.dws_order_daily/);
 });
 
 test("query contract plans safe data questions without executing StarRocks", async () => {
@@ -275,6 +426,237 @@ test("query contract plans channel GMV breakdown on order daily aggregate table"
   assert.match(response.body.sql, /GROUP BY `channel_name`/);
   assert.equal(response.body.diagnostics.decision, "planned");
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
+test("query contract uses conversation memory for follow-up data questions", async () => {
+  useFixtureCatalog();
+  const previous = await handleQuery({
+    question: "今天是5月26号，最近30天每天GMV趋势",
+    execute: false
+  });
+  const response = await handleQuery({
+    question: "按渠道拆一下",
+    execute: false,
+    conversation_history: [
+      { role: "user", content: "今天是5月26号，最近30天每天GMV趋势" },
+      {
+        role: "assistant",
+        content: previous.body.explanation,
+        response: previous.body
+      }
+    ]
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.diagnostics.memory.used_conversation_memory, true);
+  assert.equal(response.body.diagnostics.memory.effective_question, "今天是5月26号，最近30天GMV按渠道拆分");
+  assert.match(response.body.sql, /SELECT `channel_name`, SUM\(`actual_amount`\) AS gmv/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /GROUP BY `channel_name`/);
+});
+
+test("agent context applies user preference defaults before planning", async () => {
+  useFixtureCatalog();
+  await saveAgentMemoryItem(
+    {
+      memory_type: "user_preference",
+      title: "默认时间范围",
+      text: "用户没有说明时间范围时，默认看最近30天。",
+      payload: { default_time_range: "最近30天" },
+      tags: ["time_range"]
+    },
+    { workspace_id: "memory-pref-workspace", user_id: "memory-pref-user" }
+  );
+
+  const response = await handleQuery({
+    question: "GMV趋势",
+    execute: false,
+    workspace_id: "memory-pref-workspace",
+    user_id: "memory-pref-user"
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.diagnostics.agent_context.by_type.user_preference, 1);
+  assert.match(response.body.diagnostics.agent_context.effective_question, /最近30天GMV趋势/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+  assert.match(response.body.sql, /DATE_SUB/);
+});
+
+test("agent context uses semantic correction to steer planning", async () => {
+  useFixtureCatalog();
+  await saveAgentMemoryItem(
+    {
+      memory_type: "semantic_correction",
+      title: "渠道退款率口径修正",
+      text: "当用户问渠道退款率时，默认渠道指支付渠道，必须使用 dwd.dwd_payment_fact.pay_channel，不要用订单下单渠道 channel_name。",
+      payload: {
+        trigger_terms: ["渠道退款率"],
+        preferred_phrase: "最近30天各支付渠道退款率排名"
+      },
+      tags: ["refund_rate", "pay_channel"]
+    },
+    { workspace_id: "memory-correction-workspace" }
+  );
+
+  const response = await handleQuery({
+    question: "最近30天各渠道退款率排名",
+    execute: false,
+    workspace_id: "memory-correction-workspace"
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.diagnostics.agent_context.by_type.semantic_correction, 1);
+  assert.match(response.body.diagnostics.agent_context.effective_question, /支付渠道退款率/);
+  assert.match(response.body.sql, /FROM `dwd`\.`dwd_payment_fact` p/);
+  assert.match(response.body.sql, /p\.`pay_channel`/);
+});
+
+test("agent context resolves vague follow-up from thread task state", async () => {
+  useFixtureCatalog();
+  await saveAgentMemoryItem(
+    {
+      memory_type: "task_state",
+      title: "当前分析任务",
+      text: "当前线程正在分析「最近30天GMV趋势」。",
+      payload: { effective_question: "最近30天GMV趋势" },
+      tags: ["analysis_task"]
+    },
+    { workspace_id: "memory-task-workspace", thread_id: "thread-task-1" }
+  );
+
+  const response = await handleQuery({
+    question: "继续分析",
+    execute: false,
+    workspace_id: "memory-task-workspace",
+    conversation_id: "thread-task-1"
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.diagnostics.agent_context.by_type.task_state, 1);
+  assert.match(response.body.diagnostics.agent_context.effective_question, /最近30天GMV趋势/);
+  assert.match(response.body.sql, /FROM `dws`\.`dws_order_daily`/);
+});
+
+test("agent context keeps task state across multi-turn analysis requests", async () => {
+  useFixtureCatalog();
+  await saveAgentMemoryItem(
+    {
+      memory_type: "task_state",
+      title: "分析报告任务",
+      text: "当前任务是生成「最近30天GMV按渠道拆分」分析报告。",
+      payload: { effective_question: "最近30天GMV按渠道拆分" },
+      tags: ["analysis_report"]
+    },
+    { workspace_id: "memory-analysis-workspace", thread_id: "thread-analysis-1" }
+  );
+
+  const response = await handleQuery({
+    question: "给我一个分析报告",
+    execute: false,
+    workspace_id: "memory-analysis-workspace",
+    conversation_id: "thread-analysis-1"
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.equal(response.body.diagnostics.agent_context.by_type.task_state, 1);
+  assert.match(response.body.diagnostics.agent_context.effective_question, /最近30天GMV按渠道拆分/);
+  assert.match(response.body.sql, /GROUP BY `channel_name`/);
+});
+
+test("agent memory writer persists task state for durable thread follow-ups", async () => {
+  useFixtureCatalog();
+  const workspace = "writer-task-workspace";
+  const thread = "writer-task-thread";
+  const first = await handleQuery({
+    question: "最近30天每天GMV趋势",
+    execute: false,
+    workspace_id: workspace,
+    user_id: "writer-task-user",
+    conversation_id: thread
+  });
+
+  assert.equal(first.status, 200);
+  assert.equal(first.body.intent, "data");
+  assert.equal(first.body.diagnostics.agent_memory_writes.by_type.task_state, 1);
+  assert.equal(first.body.diagnostics.agent_memory_writes.by_status.approved, 1);
+
+  const followUp = await handleQuery({
+    question: "继续分析",
+    execute: false,
+    workspace_id: workspace,
+    user_id: "writer-task-user",
+    conversation_id: thread
+  });
+
+  assert.equal(followUp.status, 200);
+  assert.equal(followUp.body.intent, "data");
+  assert.equal(followUp.body.diagnostics.agent_context.by_type.task_state, 1);
+  assert.match(followUp.body.diagnostics.agent_context.effective_question, /最近30天每天GMV趋势/);
+});
+
+test("agent memory writer applies explicit assistant-name preference to chat context", async () => {
+  useFixtureCatalog();
+  const workspace = "writer-name-workspace";
+  const user = "writer-name-user";
+
+  const remembered = await handleQuery({
+    question: "从现在开始你叫小美",
+    workspace_id: workspace,
+    user_id: user
+  });
+
+  assert.equal(remembered.status, 200);
+  assert.equal(remembered.body.diagnostics.agent_memory_writes.by_type.user_preference, 1);
+  assert.equal(remembered.body.diagnostics.agent_memory_writes.by_status.approved, 1);
+
+  const response = await handleQuery({
+    question: "你叫什么",
+    workspace_id: workspace,
+    user_id: user
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "chat");
+  assert.equal(response.body.explanation, "我叫小美。");
+  assert.equal(response.body.diagnostics.agent_context.by_type.user_preference, 1);
+});
+
+test("agent memory writer quarantines conflicting user preference updates", async () => {
+  useFixtureCatalog();
+  const workspace = "writer-conflict-workspace";
+  const user = "writer-conflict-user";
+
+  const first = await handleQuery({
+    question: "以后没有特别说明默认看最近30天",
+    workspace_id: workspace,
+    user_id: user
+  });
+  assert.equal(first.body.diagnostics.agent_memory_writes.by_status.approved, 1);
+
+  const conflicting = await handleQuery({
+    question: "以后没有特别说明默认看最近7天",
+    workspace_id: workspace,
+    user_id: user
+  });
+  assert.equal(conflicting.body.diagnostics.agent_memory_writes.by_status.candidate, 1);
+  assert.equal(conflicting.body.diagnostics.agent_memory_writes.items[0].conflict_count, 1);
+
+  const response = await handleQuery({
+    question: "GMV趋势",
+    execute: false,
+    workspace_id: workspace,
+    user_id: user
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.diagnostics.agent_context.effective_question, /最近30天GMV趋势/);
+  assert.doesNotMatch(response.body.diagnostics.agent_context.effective_question, /最近7天/);
 });
 
 test("query contract plans channel marketing ROI with weighted formula", async () => {
@@ -426,6 +808,24 @@ test("query contract plans channel refund rate ranking with paid GMV denominator
   assert.equal(response.body.diagnostics.schema_validation.ok, true);
 });
 
+test("query contract plans payment-channel refund rate with dwd join", async () => {
+  useFixtureCatalog();
+  const response = await handleQuery({
+    question: "今天是5月26号，最近30天各支付渠道退款率排名",
+    execute: false
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.intent, "data");
+  assert.match(response.body.sql, /p\.`pay_channel`/);
+  assert.match(response.body.sql, /FROM `dwd`\.`dwd_payment_fact` p/);
+  assert.match(response.body.sql, /JOIN `dwd`\.`dwd_order_fact` o ON p\.`order_id` = o\.`order_id`/);
+  assert.match(response.body.sql, /GROUP BY p\.`pay_channel`/);
+  assert.doesNotMatch(response.body.sql, /SELECT `channel_name`/);
+  assert.equal(response.body.diagnostics.decision, "planned");
+  assert.equal(response.body.diagnostics.schema_validation.ok, true);
+});
+
 test("query contract plans category refund rate ranking without summing precomputed rate", async () => {
   useFixtureCatalog();
   const response = await handleQuery({
@@ -570,13 +970,8 @@ test("query contract blocks LLM hallucinated columns before execution", async ()
   process.env.OPENAI_API_KEY = "test-key";
   process.env.OPENAI_BASE_URL = "https://llm.test/v1";
   process.env.OPENAI_MODEL = "test-model";
-  let calls = 0;
   globalThis.fetch = async () => {
-    const content =
-      calls === 0
-        ? '{"action":"data_query","reason":"fully specified"}'
-        : '{"sql":"SELECT `fake_amount` FROM `dws`.`dws_order_daily` LIMIT 10","explanation":"使用订单日汇总表。","warnings":[]}';
-    calls += 1;
+    const content = '{"sql":"SELECT `fake_amount` FROM `dws`.`dws_order_daily` LIMIT 10","explanation":"使用订单日汇总表。","warnings":[]}';
     return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
       status: 200,
       headers: { "Content-Type": "application/json" }
@@ -601,6 +996,52 @@ test("query contract blocks LLM hallucinated columns before execution", async ()
     restoreEnv("OPENAI_API_KEY", originalApiKey);
     restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
     restoreEnv("OPENAI_MODEL", originalModel);
+  }
+});
+
+test("query contract repairs LLM schema mismatch before blocking", async () => {
+  useFixtureCatalog();
+  const originalFetch = globalThis.fetch;
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  const originalModel = process.env.OPENAI_MODEL;
+  const originalPlanner = process.env.ENABLE_DETERMINISTIC_SQL_PLANNER;
+  process.env.OPENAI_API_KEY = "test-key";
+  process.env.OPENAI_BASE_URL = "https://llm.test/v1";
+  process.env.OPENAI_MODEL = "test-model";
+  process.env.ENABLE_DETERMINISTIC_SQL_PLANNER = "false";
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    const content =
+      calls === 1
+        ? '{"sql":"SELECT p.`pay_channel`, SUM(p.`refund_amount`) AS refund_amount FROM `dwd`.`dwd_payment_fact` p GROUP BY p.`pay_channel`","explanation":"first draft","warnings":[]}'
+        : '{"sql":"SELECT p.`pay_channel`, SUM(o.`refund_amount`) AS refund_amount, SUM(o.`actual_amount`) AS refund_base_amount, CASE WHEN SUM(o.`actual_amount`) = 0 THEN 0 ELSE SUM(o.`refund_amount`) / SUM(o.`actual_amount`) END AS refund_rate FROM `dwd`.`dwd_payment_fact` p JOIN `dwd`.`dwd_order_fact` o ON p.`order_id` = o.`order_id` GROUP BY p.`pay_channel` ORDER BY refund_rate DESC LIMIT 50","explanation":"repaired with order fact join","warnings":[]}';
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  try {
+    const response = await handleQuery({
+      question: "最近30天各支付渠道退款率排名",
+      execute: false
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.diagnostics.decision, "planned");
+    assert.equal(response.body.diagnostics.repair.attempted, true);
+    assert.equal(response.body.diagnostics.repair.succeeded, true);
+    assert.equal(response.body.diagnostics.schema_validation.ok, true);
+    assert.match(response.body.sql, /JOIN `dwd`\.`dwd_order_fact` o ON p\.`order_id` = o\.`order_id`/);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv("OPENAI_API_KEY", originalApiKey);
+    restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
+    restoreEnv("OPENAI_MODEL", originalModel);
+    restoreEnv("ENABLE_DETERMINISTIC_SQL_PLANNER", originalPlanner);
   }
 });
 
@@ -659,4 +1100,278 @@ test("observability endpoint payload reads recent audit events", async () => {
   assert.ok(payload.counters.clarify >= 1);
   assert.ok(payload.safety_reasons.some((item) => item.reason === "multi_statement_attempt"));
   assert.ok(payload.clarification_reasons.some((item) => item.reason === "missing_metric"));
+});
+
+test("positive feedback no longer creates SQL-template memory by default", async () => {
+  useFixtureCatalog();
+  const query = await handleQuery({ question: "最近30天每天GMV趋势", execute: false });
+  const response = query.body;
+  response.diagnostics.decision = "success";
+
+  const recorded = await recordFeedback({
+    reaction: "up",
+    conversation_id: "conv-1",
+    message_id: "msg-1",
+    agent_run_id: "run-1",
+    response
+  });
+
+  assert.equal(recorded.status, 200);
+  assert.equal(recorded.body.feedback.reaction, "up");
+  assert.equal(recorded.body.derived, null);
+  assert.equal(recorded.body.memory_item, null);
+
+  const payload = await observabilityPayload({ limit: 50 });
+  assert.ok(payload.feedback.total >= 1);
+
+  const followUp = await handleQuery({ question: "最近30天每天GMV趋势", execute: false });
+  assert.equal(followUp.body.diagnostics.memory.verified_queries, 0);
+  assert.deepEqual(followUp.body.diagnostics.memory.verified_query_ids, []);
+  assert.ok(!(followUp.body.context?.memories ?? []).some((item) => item.kind === "verified_query_memory"));
+});
+
+test("approved verified query records are ignored by the default online context", async () => {
+  useFixtureCatalog();
+  const previousVerified = process.env.ENABLE_VERIFIED_QUERY_MEMORY;
+  const previousPattern = process.env.ENABLE_LEGACY_QUERY_PATTERN_MEMORY;
+  process.env.ENABLE_VERIFIED_QUERY_MEMORY = "true";
+  process.env.ENABLE_LEGACY_QUERY_PATTERN_MEMORY = "true";
+  try {
+    const recorded = await recordFeedback({
+      reaction: "up",
+      response: {
+        intent: "data",
+        question: "最近30天GMV",
+        sql:
+          "SELECT SUM(`actual_amount`) AS `gmv` FROM `dws`.`dws_order_daily` WHERE `stat_date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)",
+        result: {
+          rows: [{ gmv: 12345 }],
+          row_count: 1,
+          elapsed_ms: 18
+        },
+        diagnostics: {
+          decision: "success",
+          context_confidence: 0.95,
+          schema_validation: { ok: true, checked: true, reason: "" },
+          sql_critic: { ok: true, findings: [] },
+          semantic_hints: { metrics: [{ id: "gmv" }], dimensions: [] }
+        }
+      }
+    });
+
+    assert.equal(recorded.status, 200);
+    assert.equal(recorded.body.memory_item.status, "approved");
+    assert.equal(recorded.body.memory_item.auto_approved, true);
+
+    process.env.ENABLE_VERIFIED_QUERY_MEMORY = "false";
+    process.env.ENABLE_LEGACY_QUERY_PATTERN_MEMORY = "false";
+    const reused = await handleQuery({ question: "最近30天GMV", execute: false });
+    assert.equal(reused.body.diagnostics.memory.verified_queries, 0);
+    assert.deepEqual(reused.body.diagnostics.memory.verified_query_ids, []);
+    assert.ok(!(reused.body.context?.memories ?? []).some((item) => item.kind === "verified_query_memory"));
+  } finally {
+    if (previousVerified === undefined) {
+      delete process.env.ENABLE_VERIFIED_QUERY_MEMORY;
+    } else {
+      process.env.ENABLE_VERIFIED_QUERY_MEMORY = previousVerified;
+    }
+    if (previousPattern === undefined) {
+      delete process.env.ENABLE_LEGACY_QUERY_PATTERN_MEMORY;
+    } else {
+      process.env.ENABLE_LEGACY_QUERY_PATTERN_MEMORY = previousPattern;
+    }
+  }
+});
+
+test("negative feedback creates a reflection item and eval candidate", async () => {
+  useFixtureCatalog();
+  const query = await handleQuery({ question: "最近30天各支付渠道退款率排名", execute: false });
+
+  const recorded = await recordFeedback({
+    reaction: "down",
+    reasons: ["表/字段选错"],
+    comment: "支付渠道不能用下单渠道代替",
+    response: query.body
+  });
+
+  assert.equal(recorded.status, 200);
+  assert.equal(recorded.body.feedback.reaction, "down");
+  assert.equal(recorded.body.derived.type, "reflection_item");
+  assert.equal(recorded.body.derived.status, "pending");
+  assert.equal(recorded.body.derived.suspected_failure, "retrieval_or_schema_failure");
+  assert.match(recorded.body.derived.suggested_fix, /schema|字段|RAG|table/i);
+  assert.equal(recorded.body.derived.eval_candidate.question, "最近30天各支付渠道退款率排名");
+
+  const payload = await observabilityPayload({ limit: 50 });
+  assert.ok(payload.feedback.reflection_items >= 1);
+  assert.ok(payload.feedback.down_reasons.some((item) => item.reason === "表/字段选错"));
+});
+
+test("negative feedback creates governed semantic-correction candidate without activating it", async () => {
+  useFixtureCatalog();
+  const workspace = "writer-feedback-workspace";
+  const query = await handleQuery({
+    question: "最近30天各渠道退款率排名",
+    execute: false,
+    workspace_id: workspace,
+    user_id: "writer-feedback-user"
+  });
+
+  const recorded = await recordFeedback({
+    reaction: "down",
+    workspace_id: workspace,
+    user_id: "writer-feedback-user",
+    conversation_id: "writer-feedback-thread",
+    reasons: ["表/字段选错"],
+    comment: "不是下单渠道，是支付渠道 pay_channel",
+    response: query.body
+  });
+
+  assert.equal(recorded.status, 200);
+  assert.equal(recorded.body.agent_memory_writes.by_type.semantic_correction, 1);
+  assert.equal(recorded.body.agent_memory_writes.by_status.candidate, 1);
+
+  const payload = await agentMemoryPayload({
+    workspace_id: workspace,
+    memory_type: "semantic_correction",
+    status: "candidate"
+  });
+  assert.equal(payload.items.length, 1);
+  assert.match(payload.items[0].text, /支付渠道/);
+  assert.equal(payload.items[0].status, "candidate");
+
+  const followUp = await handleQuery({
+    question: "最近30天各渠道退款率排名",
+    execute: false,
+    workspace_id: workspace,
+    user_id: "writer-feedback-user"
+  });
+  assert.equal(followUp.body.diagnostics.agent_context.by_type.semantic_correction ?? 0, 0);
+});
+
+test("usage ledger records non-streaming LLM tokens and cost by user", async () => {
+  useFixtureCatalog();
+  const originalFetch = globalThis.fetch;
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  const originalModel = process.env.OPENAI_MODEL;
+  const originalInputPrice = process.env.LLM_INPUT_PRICE_PER_1M;
+  const originalOutputPrice = process.env.LLM_OUTPUT_PRICE_PER_1M;
+  const originalCurrency = process.env.LLM_CURRENCY;
+  process.env.OPENAI_API_KEY = "test-key";
+  process.env.OPENAI_BASE_URL = "https://llm.test/v1";
+  process.env.OPENAI_MODEL = "test-model";
+  process.env.LLM_INPUT_PRICE_PER_1M = "2";
+  process.env.LLM_OUTPUT_PRICE_PER_1M = "6";
+  process.env.LLM_CURRENCY = "USD";
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: "可以，我们先聊点轻松的。" } }],
+        usage: { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150 }
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      }
+    );
+
+  try {
+    const response = await handleQuery({
+      question: "聊点轻松的事情",
+      user_id: "user-usage-sync",
+      conversation_id: "conv-usage-sync"
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.intent, "chat");
+    assert.equal(response.body.diagnostics.usage.total_tokens, 150);
+    assert.equal(response.body.diagnostics.usage.cost_by_currency[0].total, 0.00042);
+
+    const payload = await usagePayload({ limit: 100, user_id: "user-usage-sync" });
+    assert.equal(payload.summary.total_tokens, 150);
+    assert.equal(payload.summary.input_tokens, 120);
+    assert.equal(payload.summary.output_tokens, 30);
+    assert.equal(payload.summary.cost_by_currency[0].currency, "USD");
+    assert.equal(payload.summary.cost_by_currency[0].total, 0.00042);
+    assert.equal(payload.by_user[0].key, "user-usage-sync");
+    assert.equal(payload.by_feature[0].key, "chat_reply");
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv("OPENAI_API_KEY", originalApiKey);
+    restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
+    restoreEnv("OPENAI_MODEL", originalModel);
+    restoreEnv("LLM_INPUT_PRICE_PER_1M", originalInputPrice);
+    restoreEnv("LLM_OUTPUT_PRICE_PER_1M", originalOutputPrice);
+    restoreEnv("LLM_CURRENCY", originalCurrency);
+  }
+});
+
+test("usage ledger records streaming include_usage chunks", async () => {
+  useFixtureCatalog();
+  const originalFetch = globalThis.fetch;
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  const originalModel = process.env.OPENAI_MODEL;
+  const originalInputPrice = process.env.LLM_INPUT_PRICE_PER_1M;
+  const originalOutputPrice = process.env.LLM_OUTPUT_PRICE_PER_1M;
+  const originalCurrency = process.env.LLM_CURRENCY;
+  process.env.OPENAI_API_KEY = "test-key";
+  process.env.OPENAI_BASE_URL = "https://llm.test/v1";
+  process.env.OPENAI_MODEL = "test-model";
+  process.env.LLM_INPUT_PRICE_PER_1M = "1";
+  process.env.LLM_OUTPUT_PRICE_PER_1M = "4";
+  process.env.LLM_CURRENCY = "USD";
+  globalThis.fetch = async (_url, init = {}) => {
+    const body = JSON.parse(String(init.body ?? "{}"));
+    assert.equal(body.stream, true);
+    assert.deepEqual(body.stream_options, { include_usage: true });
+    return new Response(
+      [
+        'data: {"choices":[{"delta":{"content":"你好"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"呀"}}]}\n\n',
+        'data: {"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":2,"total_tokens":12}}\n\n',
+        "data: [DONE]\n\n"
+      ].join(""),
+      {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" }
+      }
+    );
+  };
+
+  try {
+    const deltas = [];
+    const response = await handleQuery(
+      {
+        question: "你好呀",
+        user_id: "user-usage-stream",
+        conversation_id: "conv-usage-stream"
+      },
+      {
+        streamText(delta) {
+          deltas.push(delta);
+        }
+      }
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.intent, "chat");
+    assert.equal(response.body.explanation, "你好呀");
+    assert.deepEqual(deltas, ["你好", "呀"]);
+    assert.equal(response.body.diagnostics.usage.total_tokens, 12);
+    assert.equal(response.body.diagnostics.usage.cost_by_currency[0].total, 0.000018);
+
+    const payload = await usagePayload({ limit: 100, user_id: "user-usage-stream" });
+    assert.equal(payload.summary.total_tokens, 12);
+    assert.equal(payload.by_feature[0].key, "chat_reply");
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv("OPENAI_API_KEY", originalApiKey);
+    restoreEnv("OPENAI_BASE_URL", originalBaseUrl);
+    restoreEnv("OPENAI_MODEL", originalModel);
+    restoreEnv("LLM_INPUT_PRICE_PER_1M", originalInputPrice);
+    restoreEnv("LLM_OUTPUT_PRICE_PER_1M", originalOutputPrice);
+    restoreEnv("LLM_CURRENCY", originalCurrency);
+  }
 });

@@ -1,0 +1,194 @@
+- main [ref=e3]:
+  - complementary "Conversation sidebar" [ref=e4]:
+    - generic [ref=e5]:
+      - button "收起侧边栏" [ref=e6] [cursor=pointer]:
+        - img [ref=e7]
+      - button "新会话" [ref=e9] [cursor=pointer]:
+        - img [ref=e10]
+        - text: 新会话
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - img [ref=e14]
+        - generic [ref=e18]: StarRocks
+      - generic [ref=e19]:
+        - generic [ref=e20]: API
+        - strong [ref=e21]: ok
+      - generic [ref=e22]:
+        - generic [ref=e23]: DB
+        - strong [ref=e24]: ok
+      - generic [ref=e25]:
+        - generic [ref=e26]: Catalog
+        - strong [ref=e27]: 37 tables
+      - generic [ref=e28]:
+        - generic [ref=e29]: Last run
+        - strong [ref=e30]: chat
+      - button "Refresh schema" [ref=e31] [cursor=pointer]:
+        - img [ref=e32]
+        - text: Refresh schema
+      - generic [ref=e37]:
+        - generic [ref=e38]:
+          - img [ref=e39]
+          - generic [ref=e44]: 用量
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - generic [ref=e47]: 当前用户
+            - strong [ref=e48]: "157"
+          - generic [ref=e49]:
+            - generic [ref=e50]: 成本
+            - strong [ref=e51]: 单价未配
+        - generic [ref=e104]:
+          - generic [ref=e105]:
+            - generic [ref=e106]: local_...d69b
+            - strong [ref=e107]: 1,077
+          - generic [ref=e122]:
+            - generic [ref=e123]: 我
+            - strong [ref=e124]: "157"
+          - generic [ref=e108]:
+            - generic [ref=e109]: trace-smoke
+            - strong [ref=e110]: "139"
+    - generic [ref=e52]:
+      - img [ref=e53]
+      - generic [ref=e55]: 会话
+    - navigation "Conversations" [ref=e56]:
+      - button "你好 最近30天每天GMV趋势 06/04 11:46" [ref=e257] [cursor=pointer]:
+        - generic [ref=e58]: 你好
+        - generic [ref=e59]:
+          - generic [ref=e60]: 最近30天每天GMV趋势
+          - time [ref=e61]: 06/04 11:46
+  - generic [ref=e62]:
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - heading "Run SQL" [level=1] [ref=e65]
+        - paragraph [ref=e66]: 用自然语言提问；系统会先补齐口径，再生成只读 SQL。
+      - generic [ref=e67]:
+        - img [ref=e68]
+        - text: 只读网关
+    - generic [ref=e72]:
+      - article [ref=e73]:
+        - img [ref=e75]
+        - paragraph [ref=e79]: 把你想问的数据问题直接发给我。我会先找相关表和字段，再生成只读 SQL，并把结果以表格或图表展示出来。
+      - article [ref=e112]:
+        - generic [ref=e113]: 你好
+      - article [ref=e114]:
+        - img [ref=e126]
+        - generic [ref=e118]:
+          - paragraph [ref=e119]: 你好！很高兴见到你。👋 今天有什么我可以帮你的吗？无论是随便聊聊、解答疑问，还是协助你处理数据查询，我都随时待命。
+          - group [ref=e129]:
+            - generic "链路" [ref=e130] [cursor=pointer]:
+              - img [ref=e131]
+              - text: 链路
+            - generic [ref=e151]:
+              - generic [ref=e152]:
+                - generic [ref=e153]:
+                  - generic [ref=e154]: Run
+                  - strong [ref=e155]: fe4cfb46...6b34
+                - generic [ref=e156]:
+                  - generic [ref=e157]: 状态
+                  - strong [ref=e158]: success
+                - generic [ref=e159]:
+                  - generic [ref=e160]: 耗时
+                  - strong [ref=e161]: 12.4 s
+                - generic [ref=e162]:
+                  - generic [ref=e163]: 事件
+                  - strong [ref=e164]: "9"
+              - generic [ref=e165]:
+                - heading "Memory" [level=3] [ref=e166]
+                - generic [ref=e167]:
+                  - generic [ref=e168]: 原问题
+                  - strong [ref=e169]: 你好
+                  - generic [ref=e170]: 实际问题
+                  - strong [ref=e171]: 你好
+                  - generic [ref=e172]: 会话记忆
+                  - strong [ref=e173]: 未使用
+                  - generic [ref=e174]: 点赞知识
+                  - strong [ref=e175]: "0"
+              - generic [ref=e176]:
+                - heading "Usage" [level=3] [ref=e177]
+                - generic [ref=e178]:
+                  - generic [ref=e179]: 调用
+                  - strong [ref=e180]: "2"
+                  - generic [ref=e181]: Tokens
+                  - strong [ref=e182]: "157"
+                  - generic [ref=e183]: 成本
+                  - strong [ref=e184]: 单价未配
+              - generic [ref=e185]:
+                - heading "Steps" [level=3] [ref=e186]
+                - generic [ref=e187]:
+                  - group [ref=e188]:
+                    - generic "安全检查 completed 0 ms" [ref=e189] [cursor=pointer]:
+                      - strong [ref=e191]: 安全检查
+                      - emphasis [ref=e192]: completed
+                      - generic [ref=e193]: 0 ms
+                  - group [ref=e194]:
+                    - generic "意图判断 completed 12.4 s" [ref=e195] [cursor=pointer]:
+                      - strong [ref=e197]: 意图判断
+                      - emphasis [ref=e198]: completed
+                      - generic [ref=e199]: 12.4 s
+              - generic [ref=e200]:
+                - heading "Events" [level=3] [ref=e201]
+                - generic [ref=e202]:
+                  - group [ref=e203]:
+                    - generic "start run start +0 ms" [ref=e204] [cursor=pointer]:
+                      - strong [ref=e206]: start
+                      - emphasis [ref=e207]: run start
+                      - generic [ref=e208]: +0 ms
+                  - group [ref=e209]:
+                    - generic "memory memory +5 ms" [ref=e210] [cursor=pointer]:
+                      - strong [ref=e212]: memory
+                      - emphasis [ref=e213]: memory
+                      - generic [ref=e214]: +5 ms
+                  - group [ref=e215]:
+                    - generic "chat skill start +8 ms" [ref=e216] [cursor=pointer]:
+                      - strong [ref=e218]: chat
+                      - emphasis [ref=e219]: skill start
+                      - generic [ref=e220]: +8 ms
+                  - group [ref=e221]:
+                    - generic "chat_reply llm +10.5 s" [ref=e222] [cursor=pointer]:
+                      - strong [ref=e224]: chat_reply
+                      - emphasis [ref=e225]: llm
+                      - generic [ref=e226]: +10.5 s
+                  - group [ref=e227]:
+                    - generic "chat_reply llm +12.4 s" [ref=e228] [cursor=pointer]:
+                      - strong [ref=e230]: chat_reply
+                      - emphasis [ref=e231]: llm
+                      - generic [ref=e232]: +12.4 s
+                  - group [ref=e233]:
+                    - generic "chat skill done +12.4 s" [ref=e234] [cursor=pointer]:
+                      - strong [ref=e236]: chat
+                      - emphasis [ref=e237]: skill done
+                      - generic [ref=e238]: +12.4 s
+                  - group [ref=e239]:
+                    - generic "安全检查 step +12.4 s" [ref=e240] [cursor=pointer]:
+                      - strong [ref=e242]: 安全检查
+                      - emphasis [ref=e243]: step
+                      - generic [ref=e244]: +12.4 s
+                  - group [ref=e245]:
+                    - generic "意图判断 step +12.4 s" [ref=e246] [cursor=pointer]:
+                      - strong [ref=e248]: 意图判断
+                      - emphasis [ref=e249]: step
+                      - generic [ref=e250]: +12.4 s
+                  - group [ref=e251]:
+                    - generic "chat run done +12.4 s" [ref=e252] [cursor=pointer]:
+                      - strong [ref=e254]: chat
+                      - emphasis [ref=e255]: run done
+                      - generic [ref=e256]: +12.4 s
+          - generic [ref=e133]:
+            - img [ref=e134]
+            - generic [ref=e139]: 157 tokens
+            - generic [ref=e140]: 单价未配
+          - generic "评价这条回答" [ref=e142]:
+            - button "有帮助" [ref=e143] [cursor=pointer]:
+              - img [ref=e144]
+            - button "没帮助" [ref=e146] [cursor=pointer]:
+              - img [ref=e147]
+      - article [ref=e258]:
+        - generic [ref=e259]: 最近30天每天GMV趋势
+      - article [ref=e260]:
+        - img [ref=e262]
+        - paragraph [ref=e265]: 正在理解你的需求...
+    - generic [ref=e80]:
+      - generic [ref=e98]:
+        - textbox "问一个数据问题，例如：各品类 GMV 排名" [active] [ref=e99]
+        - button [disabled] [ref=e100]:
+          - img [ref=e266]
+      - paragraph [ref=e103]: 问题足够明确后才会生成 SQL，并通过只读网关执行。

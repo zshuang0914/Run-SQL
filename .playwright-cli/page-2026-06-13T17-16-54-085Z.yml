@@ -1,0 +1,210 @@
+- main [ref=e25]:
+  - complementary [ref=e26]:
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - img [ref=e29]
+        - generic [ref=e33]: Run SQL Knowledge
+      - navigation [ref=e34]:
+        - button "知识库" [ref=e35]:
+          - img [ref=e36]
+          - text: 知识库
+        - button "Trace" [active] [ref=e40]:
+          - img [ref=e41]
+          - text: Trace
+        - link "返回 Run SQL" [ref=e43] [cursor=pointer]:
+          - /url: http://127.0.0.1:5173
+        - link "Qdrant Console" [ref=e44] [cursor=pointer]:
+          - /url: http://127.0.0.1:6333/dashboard
+    - generic [ref=e45]:
+      - strong [ref=e46]: Run SQL Owner
+      - generic [ref=e47]: Owner
+      - button "退出" [ref=e48]:
+        - img [ref=e49]
+        - text: 退出
+  - generic [ref=e52]:
+    - generic [ref=e574]:
+      - generic [ref=e575]:
+        - heading "Trace 后台" [level=1] [ref=e576]
+        - paragraph [ref=e577]: 快速定位用户问题和 run；完整链路、LLM 调用和团队协作在 LangSmith 查看。
+      - button "刷新 Trace" [ref=e578]:
+        - img [ref=e579]
+        - text: 刷新 Trace
+    - generic [ref=e584]:
+      - generic [ref=e585]:
+        - button "最近30天各支付渠道退款率排名 成功 · 06/13 23:47:42" [ref=e586]:
+          - strong [ref=e587]: 最近30天各支付渠道退款率排名
+          - generic [ref=e588]: 成功 · 06/13 23:47:42
+        - button "最近30天各支付渠道退款率排名 成功 · 06/13 23:33:51" [ref=e589]:
+          - strong [ref=e590]: 最近30天各支付渠道退款率排名
+          - generic [ref=e591]: 成功 · 06/13 23:33:51
+        - button "最近30天各支付渠道退款率排名 阻断 · 06/13 23:31:44" [ref=e592]:
+          - strong [ref=e593]: 最近30天各支付渠道退款率排名
+          - generic [ref=e594]: 阻断 · 06/13 23:31:44
+        - button "最近30天各支付渠道退款率排名 成功 · 06/13 23:23:51" [ref=e595]:
+          - strong [ref=e596]: 最近30天各支付渠道退款率排名
+          - generic [ref=e597]: 成功 · 06/13 23:23:51
+        - button "最近30天各支付渠道退款率排名 阻断 · 06/13 22:27:40" [ref=e598]:
+          - strong [ref=e599]: 最近30天各支付渠道退款率排名
+          - generic [ref=e600]: 阻断 · 06/13 22:27:40
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 15:15:25" [ref=e601]:
+          - strong [ref=e602]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e603]: 阻断 · 06/05 15:15:25
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:59:10" [ref=e604]:
+          - strong [ref=e605]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e606]: 阻断 · 06/05 14:59:10
+        - button "最近30天各支付渠道的退款率排名 成功 · 06/05 14:57:41" [ref=e607]:
+          - strong [ref=e608]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e609]: 成功 · 06/05 14:57:41
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:56:33" [ref=e610]:
+          - strong [ref=e611]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e612]: 阻断 · 06/05 14:56:33
+        - button "最近30天各支付渠道的退款率排名 成功 · 06/05 14:52:30" [ref=e613]:
+          - strong [ref=e614]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e615]: 成功 · 06/05 14:52:30
+        - button "最近30天各支付渠道的退款率排名 成功 · 06/05 14:49:48" [ref=e616]:
+          - strong [ref=e617]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e618]: 成功 · 06/05 14:49:48
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:44:25" [ref=e619]:
+          - strong [ref=e620]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e621]: 阻断 · 06/05 14:44:25
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:43:58" [ref=e622]:
+          - strong [ref=e623]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e624]: 阻断 · 06/05 14:43:58
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:43:31" [ref=e625]:
+          - strong [ref=e626]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e627]: 阻断 · 06/05 14:43:31
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:32:45" [ref=e628]:
+          - strong [ref=e629]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e630]: 阻断 · 06/05 14:32:45
+        - button "你好 成功 · 06/05 14:29:21" [ref=e631]:
+          - strong [ref=e632]: 你好
+          - generic [ref=e633]: 成功 · 06/05 14:29:21
+        - button "你好，你叫什么名字 成功 · 06/05 14:28:24" [ref=e634]:
+          - strong [ref=e635]: 你好，你叫什么名字
+          - generic [ref=e636]: 成功 · 06/05 14:28:24
+        - button "从现在开始你叫小美，是我的s q l 成功 · 06/05 14:28:11" [ref=e637]:
+          - strong [ref=e638]: 从现在开始你叫小美，是我的s q l
+          - generic [ref=e639]: 成功 · 06/05 14:28:11
+        - button "你是谁 成功 · 06/05 14:26:02" [ref=e640]:
+          - strong [ref=e641]: 你是谁
+          - generic [ref=e642]: 成功 · 06/05 14:26:02
+        - button "你好 成功 · 06/05 14:25:57" [ref=e643]:
+          - strong [ref=e644]: 你好
+          - generic [ref=e645]: 成功 · 06/05 14:25:57
+        - button "最近30天各支付渠道的退款率排名 阻断 · 06/05 14:23:55" [ref=e646]:
+          - strong [ref=e647]: 最近30天各支付渠道的退款率排名
+          - generic [ref=e648]: 阻断 · 06/05 14:23:55
+        - button "各支付渠道的支付金额分布 成功 · 06/05 14:10:48" [ref=e649]:
+          - strong [ref=e650]: 各支付渠道的支付金额分布
+          - generic [ref=e651]: 成功 · 06/05 14:10:48
+        - button "LangSmith验证2：最近30天每天GMV趋势 成功 · 06/05 11:54:55" [ref=e652]:
+          - strong [ref=e653]: LangSmith验证2：最近30天每天GMV趋势
+          - generic [ref=e654]: 成功 · 06/05 11:54:55
+        - button "LangSmith验证：最近30天各品类GMV 成功 · 06/05 11:52:57" [ref=e655]:
+          - strong [ref=e656]: LangSmith验证：最近30天各品类GMV
+          - generic [ref=e657]: 成功 · 06/05 11:52:57
+        - button "各品类的GMV 成功 · 06/05 11:48:12" [ref=e658]:
+          - strong [ref=e659]: 各品类的GMV
+          - generic [ref=e660]: 成功 · 06/05 11:48:12
+        - button "你好 成功 · 06/05 11:45:28" [ref=e661]:
+          - strong [ref=e662]: 你好
+          - generic [ref=e663]: 成功 · 06/05 11:45:28
+        - button "各渠道GMV排名 成功 · 06/04 17:20:17" [ref=e664]:
+          - strong [ref=e665]: 各渠道GMV排名
+          - generic [ref=e666]: 成功 · 06/04 17:20:17
+        - button "最近30天每天GMV趋势 成功 · 06/04 17:19:34" [ref=e667]:
+          - strong [ref=e668]: 最近30天每天GMV趋势
+          - generic [ref=e669]: 成功 · 06/04 17:19:34
+        - button "最近30天每天GMV趋势 成功 · 06/04 16:41:19" [ref=e670]:
+          - strong [ref=e671]: 最近30天每天GMV趋势
+          - generic [ref=e672]: 成功 · 06/04 16:41:19
+        - button "最近30天每天GMV趋势 成功 · 06/04 14:58:31" [ref=e673]:
+          - strong [ref=e674]: 最近30天每天GMV趋势
+          - generic [ref=e675]: 成功 · 06/04 14:58:31
+      - generic [ref=e676]:
+        - generic [ref=e677]:
+          - generic [ref=e678]:
+            - generic [ref=e679]: Status
+            - strong [ref=e680]: 成功
+          - generic [ref=e681]:
+            - generic [ref=e682]: Elapsed
+            - strong [ref=e683]: 14697 ms
+          - generic [ref=e684]:
+            - generic [ref=e685]: Skill
+            - strong [ref=e686]: nl2sql
+          - generic [ref=e687]:
+            - generic [ref=e688]: Run ID
+            - strong [ref=e689]: 25f1d9f0...f254d9
+          - generic [ref=e690]:
+            - generic [ref=e691]: LangSmith
+            - strong [ref=e692]: f6787962...633e9a
+        - generic [ref=e693]:
+          - generic [ref=e694]: 用户问题
+          - strong [ref=e695]: 最近30天各支付渠道退款率排名
+        - generic [ref=e696]:
+          - generic [ref=e697]:
+            - strong [ref=e698]: 详细排查交给 LangSmith
+            - generic [ref=e699]: 本页只保留本地索引和关键步骤，方便按用户问题快速定位。
+          - generic [ref=e700]:
+            - link "打开 LangSmith" [ref=e701] [cursor=pointer]:
+              - /url: https://smith.langchain.com
+              - img [ref=e702]
+              - text: 打开 LangSmith
+            - button "复制 Trace ID" [ref=e706]:
+              - img [ref=e707]
+              - text: 复制 Trace ID
+        - generic [ref=e710]:
+          - heading "本地步骤摘要" [level=2] [ref=e711]:
+            - img [ref=e712]
+            - text: 本地步骤摘要
+          - generic [ref=e715]:
+            - group [ref=e716]:
+              - generic "安全检查 输入安全检查通过。 完成" [ref=e717] [cursor=pointer]:
+                - strong [ref=e719]: 安全检查
+                - emphasis [ref=e720]: 输入安全检查通过。
+                - generic [ref=e721]: 完成
+            - group [ref=e722]:
+              - generic "意图判断 意图判断为 data。 完成" [ref=e723] [cursor=pointer]:
+                - strong [ref=e725]: 意图判断
+                - emphasis [ref=e726]: 意图判断为 data。
+                - generic [ref=e727]: 完成
+            - group [ref=e728]:
+              - generic "Schema 召回 召回 6 张相关表。 完成" [ref=e729] [cursor=pointer]:
+                - strong [ref=e731]: Schema 召回
+                - emphasis [ref=e732]: 召回 6 张相关表。
+                - generic [ref=e733]: 完成
+            - group [ref=e734]:
+              - generic "语义层 识别 1 个指标语义约束。 完成" [ref=e735] [cursor=pointer]:
+                - strong [ref=e737]: 语义层
+                - emphasis [ref=e738]: 识别 1 个指标语义约束。
+                - generic [ref=e739]: 完成
+            - group [ref=e740]:
+              - generic "SQL 生成 已生成候选 SQL。 完成" [ref=e741] [cursor=pointer]:
+                - strong [ref=e743]: SQL 生成
+                - emphasis [ref=e744]: 已生成候选 SQL。
+                - generic [ref=e745]: 完成
+            - group [ref=e746]:
+              - generic "Schema 校验 Schema 校验通过。 完成" [ref=e747] [cursor=pointer]:
+                - strong [ref=e749]: Schema 校验
+                - emphasis [ref=e750]: Schema 校验通过。
+                - generic [ref=e751]: 完成
+            - group [ref=e752]:
+              - generic "SQL Critic SQL critic 校验通过。 完成" [ref=e753] [cursor=pointer]:
+                - strong [ref=e755]: SQL Critic
+                - emphasis [ref=e756]: SQL critic 校验通过。
+                - generic [ref=e757]: 完成
+            - group [ref=e758]:
+              - generic "执行 SQL SQL 执行完成，返回 4 行。 完成" [ref=e759] [cursor=pointer]:
+                - strong [ref=e761]: 执行 SQL
+                - emphasis [ref=e762]: SQL 执行完成，返回 4 行。
+                - generic [ref=e763]: 完成
+            - group [ref=e764]:
+              - generic "结果整理 已整理回答、图表和后续动作。 完成" [ref=e765] [cursor=pointer]:
+                - strong [ref=e767]: 结果整理
+                - emphasis [ref=e768]: 已整理回答、图表和后续动作。
+                - generic [ref=e769]: 完成
+        - group [ref=e770]:
+          - generic "本地事件备份 25 events" [ref=e771] [cursor=pointer]:
+            - img [ref=e772]
+            - text: 本地事件备份
+            - generic [ref=e774]: 25 events

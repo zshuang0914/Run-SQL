@@ -51,6 +51,29 @@ test("schema validation allows known catalog table and columns", () => {
   assert.equal(result.checked, true);
 });
 
+test("schema validation treats SQL function names as functions", () => {
+  const result = validateSqlAgainstCatalog(
+    [
+      "SELECT",
+      "  COALESCE(SUM(`order_amount`), 0) / NULLIF(SUM(`order_count`), 0) AS refund_rate",
+      "FROM `dws`.`dws_order_daily`",
+      "LIMIT 10"
+    ].join("\n"),
+    catalog
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.references.tables, ["dws.dws_order_daily"]);
+});
+
+test("schema validation still checks fields inside SQL functions", () => {
+  const result = validateSqlAgainstCatalog(
+    "SELECT NULLIF(SUM(`fake_amount`), 0) AS metric FROM `dws`.`dws_order_daily` LIMIT 10",
+    catalog
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /fake_amount/);
+});
+
 test("schema validation blocks hallucinated tables", () => {
   const result = validateSqlAgainstCatalog("SELECT `order_amount` FROM `ads`.`missing_orders` LIMIT 10", catalog);
   assert.equal(result.ok, false);
@@ -78,6 +101,23 @@ test("schema validation allows joins, aliases, and qualified known columns", () 
       "GROUP BY o.`channel_name`, d.`channel_type`",
       "ORDER BY metric DESC",
       "LIMIT 50"
+    ].join("\n"),
+    catalog
+  );
+  assert.equal(result.ok, true);
+});
+
+test("schema validation allows derived table aliases", () => {
+  const result = validateSqlAgainstCatalog(
+    [
+      "SELECT o.`channel_name`, r.metric",
+      "FROM `dws`.`dws_order_daily` o",
+      "LEFT JOIN (",
+      "  SELECT `channel_name`, SUM(`order_amount`) AS metric",
+      "  FROM `dws`.`dws_order_daily`",
+      "  GROUP BY `channel_name`",
+      ") r ON o.`channel_name` = r.`channel_name`",
+      "ORDER BY r.metric DESC"
     ].join("\n"),
     catalog
   );

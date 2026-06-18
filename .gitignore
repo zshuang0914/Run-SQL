@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 node_modules/
 dist/
+dist-knowledge/
 .vite/
 server/data/
 *.log

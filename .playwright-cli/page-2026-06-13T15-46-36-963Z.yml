@@ -1,0 +1,649 @@
+- main [ref=e25]:
+  - complementary [ref=e26]:
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - img [ref=e29]
+        - generic [ref=e33]: Run SQL Knowledge
+      - navigation [ref=e34]:
+        - button "知识库" [ref=e35]:
+          - img [ref=e36]
+          - text: 知识库
+        - button "Trace" [ref=e40]:
+          - img [ref=e41]
+          - text: Trace
+        - link "返回 Run SQL" [ref=e43] [cursor=pointer]:
+          - /url: http://127.0.0.1:5173
+        - link "Qdrant Console" [ref=e44] [cursor=pointer]:
+          - /url: http://127.0.0.1:6333/dashboard
+    - generic [ref=e45]:
+      - strong [ref=e46]: Run SQL Owner
+      - generic [ref=e47]: Owner
+      - button "退出" [ref=e48]:
+        - img [ref=e49]
+        - text: 退出
+  - generic [ref=e52]:
+    - generic [ref=e53]:
+      - generic [ref=e54]:
+        - heading "知识库管理台" [level=1] [ref=e55]
+        - paragraph [ref=e56]: 查看 Qdrant 向量索引、刷新 catalog 知识、验证问题召回结果。
+      - button "刷新索引" [ref=e57]:
+        - img [ref=e58]
+        - text: 刷新索引
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - generic [ref=e65]: Provider
+        - strong [ref=e66]: qdrant
+      - generic [ref=e67]:
+        - generic [ref=e68]: Collection
+        - strong [ref=e69]: run_sql_knowledge
+      - generic [ref=e70]:
+        - generic [ref=e71]: Points
+        - strong [ref=e72]: "715"
+      - generic [ref=e73]:
+        - generic [ref=e74]: Model
+        - strong [ref=e75]: text-embedding-v4
+      - generic [ref=e76]:
+        - generic [ref=e77]: Workspace
+        - strong [ref=e78]: run-sql-default
+      - generic [ref=e79]:
+        - generic [ref=e80]: Fingerprint
+        - strong [ref=e81]: "-"
+    - generic [ref=e82]:
+      - generic [ref=e83]:
+        - button "数据表" [ref=e84]:
+          - img [ref=e85]
+          - text: 数据表
+        - button "语义检索" [ref=e87]:
+          - img [ref=e88]
+          - text: 语义检索
+      - generic [ref=e91]:
+        - generic [ref=e92]:
+          - img [ref=e93]
+          - textbox [disabled] [ref=e96]:
+            - /placeholder: 数据表模式使用右侧结构化筛选
+            - text: 最近30天各支付渠道退款率
+        - combobox [ref=e97]:
+          - option "全部类型" [selected]
+          - option "表"
+          - option "字段"
+          - option "语义字段"
+          - option "血缘表"
+          - option "字段血缘"
+          - option "业务术语"
+        - textbox "schema，可选" [ref=e98]
+        - textbox "table，可选" [ref=e99]
+        - textbox "column，可选" [ref=e100]
+        - textbox "semantic role，可选" [ref=e101]
+        - button "查询" [ref=e102]:
+          - img [ref=e103]
+          - text: 查询
+    - generic [ref=e105]:
+      - generic [ref=e106]:
+        - generic [ref=e107]: 结构化 Points
+        - generic [ref=e108]:
+          - button "上一页" [disabled] [ref=e109]
+          - button "下一页" [ref=e110]
+      - table [ref=e112]:
+        - rowgroup [ref=e113]:
+          - row "point_id kind schema table column semantic_role job layer title text" [ref=e114]:
+            - columnheader "point_id" [ref=e115]
+            - columnheader "kind" [ref=e116]
+            - columnheader "schema" [ref=e117]
+            - columnheader "table" [ref=e118]
+            - columnheader "column" [ref=e119]
+            - columnheader "semantic_role" [ref=e120]
+            - columnheader "job" [ref=e121]
+            - columnheader "layer" [ref=e122]
+            - columnheader "title"
+            - columnheader "text"
+        - rowgroup [ref=e123]:
+          - row "00050f12-b310-1123-c98a-73f9dd33a06e 字段 dwb dwb_order_wide actual_amount - - - dwb.dwb_order_wide.actual_amount dwb.dwb_order_wide.actual_amount decimal 订单实付金额" [ref=e124]:
+            - cell "00050f12-b310-1123-c98a-73f9dd33a06e" [ref=e125]
+            - cell "字段" [ref=e126]
+            - cell "dwb" [ref=e127]
+            - cell "dwb_order_wide" [ref=e128]
+            - cell "actual_amount" [ref=e129]
+            - cell "-" [ref=e130]
+            - cell "-" [ref=e131]
+            - cell "-" [ref=e132]
+            - cell "dwb.dwb_order_wide.actual_amount"
+            - cell "dwb.dwb_order_wide.actual_amount decimal 订单实付金额"
+          - 'row "00caee32-e90a-2d31-08d9-cd27c4d085f8 字段血缘 ads ads_dashboard_overview buyers - build_ads_dashboard_overview ads 字段血缘: ads.ads_dashboard_overview.buyers ads.ads_dashboard_overview.buyers 经营看板日概览；汇总订单、活跃用户和营销花费，计算 ROI。 转换类型: TRANSFORMATION 表达式: IFNULL(o.buyers, 0) 适用场景: 看板日概览：GMV、订单数、买家数、活跃用户、退款金额、营销花费、ROI。" [ref=e133]':
+            - cell "00caee32-e90a-2d31-08d9-cd27c4d085f8" [ref=e134]
+            - cell "字段血缘" [ref=e135]
+            - cell "ads" [ref=e136]
+            - cell "ads_dashboard_overview" [ref=e137]
+            - cell "buyers" [ref=e138]
+            - cell "-" [ref=e139]
+            - cell "build_ads_dashboard_overview" [ref=e140]
+            - cell "ads" [ref=e141]
+            - 'cell "字段血缘: ads.ads_dashboard_overview.buyers"'
+            - 'cell "ads.ads_dashboard_overview.buyers 经营看板日概览；汇总订单、活跃用户和营销花费，计算 ROI。 转换类型: TRANSFORMATION 表达式: IFNULL(o.buyers, 0) 适用场景: 看板日概览：GMV、订单数、买家数、活跃用户、退款金额、营销花费、ROI。"'
+          - row "011bec5a-5a08-d69e-09d3-3806e1abf7fb 字段 dws dws_product_daily order_count - - - dws.dws_product_daily.order_count dws.dws_product_daily.order_count bigint 下单订单数" [ref=e142]:
+            - cell "011bec5a-5a08-d69e-09d3-3806e1abf7fb" [ref=e143]
+            - cell "字段" [ref=e144]
+            - cell "dws" [ref=e145]
+            - cell "dws_product_daily" [ref=e146]
+            - cell "order_count" [ref=e147]
+            - cell "-" [ref=e148]
+            - cell "-" [ref=e149]
+            - cell "-" [ref=e150]
+            - cell "dws.dws_product_daily.order_count"
+            - cell "dws.dws_product_daily.order_count bigint 下单订单数"
+          - 'row "016fd005-11b7-8662-343f-a4d8ac4530af 字段血缘 dwd dwd_refund_fact stat_date - build_dwd_refund_fact dwd 字段血缘: dwd.dwd_refund_fact.stat_date dwd.dwd_refund_fact.stat_date 退款流水清洗层，一行一笔退款。 转换类型: TRANSFORMATION 表达式: DATE(refund_time) 来源字段: ods.ods_order_refund.refund_time" [ref=e151]':
+            - cell "016fd005-11b7-8662-343f-a4d8ac4530af" [ref=e152]
+            - cell "字段血缘" [ref=e153]
+            - cell "dwd" [ref=e154]
+            - cell "dwd_refund_fact" [ref=e155]
+            - cell "stat_date" [ref=e156]
+            - cell "-" [ref=e157]
+            - cell "build_dwd_refund_fact" [ref=e158]
+            - cell "dwd" [ref=e159]
+            - 'cell "字段血缘: dwd.dwd_refund_fact.stat_date"'
+            - 'cell "dwd.dwd_refund_fact.stat_date 退款流水清洗层，一行一笔退款。 转换类型: TRANSFORMATION 表达式: DATE(refund_time) 来源字段: ods.ods_order_refund.refund_time"'
+          - row "01b61855-969b-24f7-a1f0-f617149a0123 字段 dwb dwb_order_wide city - - - dwb.dwb_order_wide.city dwb.dwb_order_wide.city varchar 城市" [ref=e160]:
+            - cell "01b61855-969b-24f7-a1f0-f617149a0123" [ref=e161]
+            - cell "字段" [ref=e162]
+            - cell "dwb" [ref=e163]
+            - cell "dwb_order_wide" [ref=e164]
+            - cell "city" [ref=e165]
+            - cell "-" [ref=e166]
+            - cell "-" [ref=e167]
+            - cell "-" [ref=e168]
+            - cell "dwb.dwb_order_wide.city"
+            - cell "dwb.dwb_order_wide.city varchar 城市"
+          - row "02c188bd-b6c6-2c5a-9844-3918360d08a1 字段 dws dws_user_daily order_count - - - dws.dws_user_daily.order_count dws.dws_user_daily.order_count bigint 订单数" [ref=e169]:
+            - cell "02c188bd-b6c6-2c5a-9844-3918360d08a1" [ref=e170]
+            - cell "字段" [ref=e171]
+            - cell "dws" [ref=e172]
+            - cell "dws_user_daily" [ref=e173]
+            - cell "order_count" [ref=e174]
+            - cell "-" [ref=e175]
+            - cell "-" [ref=e176]
+            - cell "-" [ref=e177]
+            - cell "dws.dws_user_daily.order_count"
+            - cell "dws.dws_user_daily.order_count bigint 订单数"
+          - row "02e32169-f842-d6ec-7265-6540cd6b3feb 字段 dwb dwb_product_wide stock_qty - - - dwb.dwb_product_wide.stock_qty dwb.dwb_product_wide.stock_qty bigint 最新库存" [ref=e178]:
+            - cell "02e32169-f842-d6ec-7265-6540cd6b3feb" [ref=e179]
+            - cell "字段" [ref=e180]
+            - cell "dwb" [ref=e181]
+            - cell "dwb_product_wide" [ref=e182]
+            - cell "stock_qty" [ref=e183]
+            - cell "-" [ref=e184]
+            - cell "-" [ref=e185]
+            - cell "-" [ref=e186]
+            - cell "dwb.dwb_product_wide.stock_qty"
+            - cell "dwb.dwb_product_wide.stock_qty bigint 最新库存"
+          - 'row "0301187c-fbb9-a41e-bb01-c9819263336f 字段血缘 dws dws_user_channel_daily order_amount - build_dws_user_channel_daily dws 字段血缘: dws.dws_user_channel_daily.order_amount dws.dws_user_channel_daily.order_amount 用户注册渠道日汇总；日期与注册渠道底表，汇总新增、活跃、购买用户和 GMV。 转换类型: TRANSFORMATION 表达式: IFNULL(o.order_amount, 0) 来源字段: dwd.dwd_order_fact.order_amount 适用场景: 按注册渠道分析新增、活跃、购买用户和 GMV。" [ref=e187]':
+            - cell "0301187c-fbb9-a41e-bb01-c9819263336f" [ref=e188]
+            - cell "字段血缘" [ref=e189]
+            - cell "dws" [ref=e190]
+            - cell "dws_user_channel_daily" [ref=e191]
+            - cell "order_amount" [ref=e192]
+            - cell "-" [ref=e193]
+            - cell "build_dws_user_channel_daily" [ref=e194]
+            - cell "dws" [ref=e195]
+            - 'cell "字段血缘: dws.dws_user_channel_daily.order_amount"'
+            - 'cell "dws.dws_user_channel_daily.order_amount 用户注册渠道日汇总；日期与注册渠道底表，汇总新增、活跃、购买用户和 GMV。 转换类型: TRANSFORMATION 表达式: IFNULL(o.order_amount, 0) 来源字段: dwd.dwd_order_fact.order_amount 适用场景: 按注册渠道分析新增、活跃、购买用户和 GMV。"'
+          - row "031807ff-d350-d717-54f5-e2d87cbca070 字段 ods ods_user_info is_member - - - ods.ods_user_info.is_member ods.ods_user_info.is_member tinyint 是否会员" [ref=e196]:
+            - cell "031807ff-d350-d717-54f5-e2d87cbca070" [ref=e197]
+            - cell "字段" [ref=e198]
+            - cell "ods" [ref=e199]
+            - cell "ods_user_info" [ref=e200]
+            - cell "is_member" [ref=e201]
+            - cell "-" [ref=e202]
+            - cell "-" [ref=e203]
+            - cell "-" [ref=e204]
+            - cell "ods.ods_user_info.is_member"
+            - cell "ods.ods_user_info.is_member tinyint 是否会员"
+          - row "037bdf67-e16d-9fd5-3770-2d8847e94f94 字段 ods ods_order_payment payment_id - - - ods.ods_order_payment.payment_id ods.ods_order_payment.payment_id bigint 支付流水ID" [ref=e205]:
+            - cell "037bdf67-e16d-9fd5-3770-2d8847e94f94" [ref=e206]
+            - cell "字段" [ref=e207]
+            - cell "ods" [ref=e208]
+            - cell "ods_order_payment" [ref=e209]
+            - cell "payment_id" [ref=e210]
+            - cell "-" [ref=e211]
+            - cell "-" [ref=e212]
+            - cell "-" [ref=e213]
+            - cell "ods.ods_order_payment.payment_id"
+            - cell "ods.ods_order_payment.payment_id bigint 支付流水ID"
+          - row "03bc9a93-599e-713c-56e6-d0d0d6f6bd30 字段 nl2sql_test products price - - - nl2sql_test.products.price nl2sql_test.products.price decimal 单价" [ref=e214]:
+            - cell "03bc9a93-599e-713c-56e6-d0d0d6f6bd30" [ref=e215]
+            - cell "字段" [ref=e216]
+            - cell "nl2sql_test" [ref=e217]
+            - cell "products" [ref=e218]
+            - cell "price" [ref=e219]
+            - cell "-" [ref=e220]
+            - cell "-" [ref=e221]
+            - cell "-" [ref=e222]
+            - cell "nl2sql_test.products.price"
+            - cell "nl2sql_test.products.price decimal 单价"
+          - row "040203e3-6f72-df5f-0306-491f7da0bd5a 字段 dws dws_inventory_daily category_l1 - - - dws.dws_inventory_daily.category_l1 dws.dws_inventory_daily.category_l1 varchar 一级品类" [ref=e223]:
+            - cell "040203e3-6f72-df5f-0306-491f7da0bd5a" [ref=e224]
+            - cell "字段" [ref=e225]
+            - cell "dws" [ref=e226]
+            - cell "dws_inventory_daily" [ref=e227]
+            - cell "category_l1" [ref=e228]
+            - cell "-" [ref=e229]
+            - cell "-" [ref=e230]
+            - cell "-" [ref=e231]
+            - cell "dws.dws_inventory_daily.category_l1"
+            - cell "dws.dws_inventory_daily.category_l1 varchar 一级品类"
+          - row "040d59fd-9e08-4639-cd4c-0035a0703ac8 表 ods ods_order_payment - - - - ods.ods_order_payment ods.ods_order_payment payment_id bigint 支付流水ID order_id bigint 订单ID payment_time datetime 支付时间 pay_channel varchar 支付渠道 pay_amount decimal 支付金额 pay_status varchar 支付状态 transaction_no varchar 三方交易号 etl_time datetime 入湖时间" [ref=e232]:
+            - cell "040d59fd-9e08-4639-cd4c-0035a0703ac8" [ref=e233]
+            - cell "表" [ref=e234]
+            - cell "ods" [ref=e235]
+            - cell "ods_order_payment" [ref=e236]
+            - cell "-" [ref=e237]
+            - cell "-" [ref=e238]
+            - cell "-" [ref=e239]
+            - cell "-" [ref=e240]
+            - cell "ods.ods_order_payment"
+            - cell "ods.ods_order_payment payment_id bigint 支付流水ID order_id bigint 订单ID payment_time datetime 支付时间 pay_channel varchar 支付渠道 pay_amount decimal 支付金额 pay_status varchar 支付状态 transaction_no varchar 三方交易号 etl_time datetime 入湖时间"
+          - 'row "04196308-88ea-20e0-e0b8-9e3fa7c9a382 字段血缘 ads ads_user_value_segment avg_customer_value - build_ads_user_value_segment ads 字段血缘: ads.ads_user_value_segment.avg_customer_value ads.ads_user_value_segment.avg_customer_value 用户价值分层汇总；按用户宽表中的价值分层聚合用户数、订单数和 GMV。 分层人均价值。 转换类型: TRANSFORMATION 表达式: SUM(lifetime_gmv) / COUNT(*) 来源字段: dwb.dwb_user_wide.lifetime_gmv 适用场景: 用户价值分层人数、GMV、人均价值。" [ref=e241]':
+            - cell "04196308-88ea-20e0-e0b8-9e3fa7c9a382" [ref=e242]
+            - cell "字段血缘" [ref=e243]
+            - cell "ads" [ref=e244]
+            - cell "ads_user_value_segment" [ref=e245]
+            - cell "avg_customer_value" [ref=e246]
+            - cell "-" [ref=e247]
+            - cell "build_ads_user_value_segment" [ref=e248]
+            - cell "ads" [ref=e249]
+            - 'cell "字段血缘: ads.ads_user_value_segment.avg_customer_value"'
+            - 'cell "ads.ads_user_value_segment.avg_customer_value 用户价值分层汇总；按用户宽表中的价值分层聚合用户数、订单数和 GMV。 分层人均价值。 转换类型: TRANSFORMATION 表达式: SUM(lifetime_gmv) / COUNT(*) 来源字段: dwb.dwb_user_wide.lifetime_gmv 适用场景: 用户价值分层人数、GMV、人均价值。"'
+          - row "042fc4ee-c8e6-7fde-b1a3-cd6264be18b0 字段 dwd dwd_order_fact channel_name - - - dwd.dwd_order_fact.channel_name dwd.dwd_order_fact.channel_name varchar 下单渠道" [ref=e250]:
+            - cell "042fc4ee-c8e6-7fde-b1a3-cd6264be18b0" [ref=e251]
+            - cell "字段" [ref=e252]
+            - cell "dwd" [ref=e253]
+            - cell "dwd_order_fact" [ref=e254]
+            - cell "channel_name" [ref=e255]
+            - cell "-" [ref=e256]
+            - cell "-" [ref=e257]
+            - cell "-" [ref=e258]
+            - cell "dwd.dwd_order_fact.channel_name"
+            - cell "dwd.dwd_order_fact.channel_name varchar 下单渠道"
+          - 'row "0474ae1a-ebf5-a085-1602-a86f6a3edff2 语义字段 ods ods_user_info register_channel traffic_channel - - 访问/注册渠道: ods.ods_user_info.register_channel 访问/注册渠道 traffic_channel ods.ods_user_info.register_channel 注册渠道" [ref=e259]':
+            - cell "0474ae1a-ebf5-a085-1602-a86f6a3edff2" [ref=e260]
+            - cell "语义字段" [ref=e261]
+            - cell "ods" [ref=e262]
+            - cell "ods_user_info" [ref=e263]
+            - cell "register_channel" [ref=e264]
+            - cell "traffic_channel" [ref=e265]
+            - cell "-" [ref=e266]
+            - cell "-" [ref=e267]
+            - 'cell "访问/注册渠道: ods.ods_user_info.register_channel"'
+            - cell "访问/注册渠道 traffic_channel ods.ods_user_info.register_channel 注册渠道"
+          - 'row "04e03572-1ba6-5af3-11fc-81e5594a32b3 字段血缘 dws dws_marketing_daily impressions - build_dws_marketing_daily dws 字段血缘: dws.dws_marketing_daily.impressions dws.dws_marketing_daily.impressions 营销活动日汇总；投放数据左连接同日同渠道订单 GMV 和购买用户数。 转换类型: AGGREGATION 表达式: SUM(m.impressions) 来源字段: ods.ods_marketing_spend.impressions 适用场景: 营销活动、投放渠道的曝光、点击、花费、GMV 和 ROI 分析。" [ref=e268]':
+            - cell "04e03572-1ba6-5af3-11fc-81e5594a32b3" [ref=e269]
+            - cell "字段血缘" [ref=e270]
+            - cell "dws" [ref=e271]
+            - cell "dws_marketing_daily" [ref=e272]
+            - cell "impressions" [ref=e273]
+            - cell "-" [ref=e274]
+            - cell "build_dws_marketing_daily" [ref=e275]
+            - cell "dws" [ref=e276]
+            - 'cell "字段血缘: dws.dws_marketing_daily.impressions"'
+            - 'cell "dws.dws_marketing_daily.impressions 营销活动日汇总；投放数据左连接同日同渠道订单 GMV 和购买用户数。 转换类型: AGGREGATION 表达式: SUM(m.impressions) 来源字段: ods.ods_marketing_spend.impressions 适用场景: 营销活动、投放渠道的曝光、点击、花费、GMV 和 ROI 分析。"'
+          - 'row "05719782-6b41-4935-4422-8571a6942ce5 字段血缘 dwd dwd_behavior_fact stat_date - build_dwd_behavior_fact dwd 字段血缘: dwd.dwd_behavior_fact.stat_date dwd.dwd_behavior_fact.stat_date 行为日志事实层；行为日志左连接商品维表补充品类和品牌。 转换类型: TRANSFORMATION 表达式: DATE(b.event_time) 来源字段: ods.ods_user_behavior_log.event_time" [ref=e277]':
+            - cell "05719782-6b41-4935-4422-8571a6942ce5" [ref=e278]
+            - cell "字段血缘" [ref=e279]
+            - cell "dwd" [ref=e280]
+            - cell "dwd_behavior_fact" [ref=e281]
+            - cell "stat_date" [ref=e282]
+            - cell "-" [ref=e283]
+            - cell "build_dwd_behavior_fact" [ref=e284]
+            - cell "dwd" [ref=e285]
+            - 'cell "字段血缘: dwd.dwd_behavior_fact.stat_date"'
+            - 'cell "dwd.dwd_behavior_fact.stat_date 行为日志事实层；行为日志左连接商品维表补充品类和品牌。 转换类型: TRANSFORMATION 表达式: DATE(b.event_time) 来源字段: ods.ods_user_behavior_log.event_time"'
+          - row "05a8ca87-912e-fea8-7b69-743bb32ff783 表 ods ods_order_detail - - - - ods.ods_order_detail ods.ods_order_detail order_detail_id bigint 订单明细ID order_id bigint 订单ID product_id bigint 商品ID sku_id bigint SKU ID quantity bigint 购买件数 unit_price decimal 成交单价 original_amount decimal 明细原始金额 discount_amount decimal 明细优惠金额 actual_amount decimal 明细实付金额 etl_time datetime 入湖时间" [ref=e286]:
+            - cell "05a8ca87-912e-fea8-7b69-743bb32ff783" [ref=e287]
+            - cell "表" [ref=e288]
+            - cell "ods" [ref=e289]
+            - cell "ods_order_detail" [ref=e290]
+            - cell "-" [ref=e291]
+            - cell "-" [ref=e292]
+            - cell "-" [ref=e293]
+            - cell "-" [ref=e294]
+            - cell "ods.ods_order_detail"
+            - cell "ods.ods_order_detail order_detail_id bigint 订单明细ID order_id bigint 订单ID product_id bigint 商品ID sku_id bigint SKU ID quantity bigint 购买件数 unit_price decimal 成交单价 original_amount decimal 明细原始金额 discount_amount decimal 明细优惠金额 actual_amount decimal 明细实付金额 etl_time datetime 入湖时间"
+          - 'row "05ff59f3-b5b9-cd1f-dc8f-0a75c693bd4a 字段血缘 dwd dwd_behavior_fact etl_time - build_dwd_behavior_fact dwd 字段血缘: dwd.dwd_behavior_fact.etl_time dwd.dwd_behavior_fact.etl_time 行为日志事实层；行为日志左连接商品维表补充品类和品牌。 转换类型: CONSTANT 表达式: NOW()" [ref=e295]':
+            - cell "05ff59f3-b5b9-cd1f-dc8f-0a75c693bd4a" [ref=e296]
+            - cell "字段血缘" [ref=e297]
+            - cell "dwd" [ref=e298]
+            - cell "dwd_behavior_fact" [ref=e299]
+            - cell "etl_time" [ref=e300]
+            - cell "-" [ref=e301]
+            - cell "build_dwd_behavior_fact" [ref=e302]
+            - cell "dwd" [ref=e303]
+            - 'cell "字段血缘: dwd.dwd_behavior_fact.etl_time"'
+            - 'cell "dwd.dwd_behavior_fact.etl_time 行为日志事实层；行为日志左连接商品维表补充品类和品牌。 转换类型: CONSTANT 表达式: NOW()"'
+          - 'row "0685a544-26ff-046a-b720-e445c7950467 字段血缘 dwd dwd_inventory_fact brand_name - build_dwd_inventory_fact dwd 字段血缘: dwd.dwd_inventory_fact.brand_name dwd.dwd_inventory_fact.brand_name 库存快照事实层；库存贴源表关联商品维表补充品类和品牌。 转换类型: IDENTITY 表达式: p.brand_name 来源字段: dim.dim_product.brand_name" [ref=e304]':
+            - cell "0685a544-26ff-046a-b720-e445c7950467" [ref=e305]
+            - cell "字段血缘" [ref=e306]
+            - cell "dwd" [ref=e307]
+            - cell "dwd_inventory_fact" [ref=e308]
+            - cell "brand_name" [ref=e309]
+            - cell "-" [ref=e310]
+            - cell "build_dwd_inventory_fact" [ref=e311]
+            - cell "dwd" [ref=e312]
+            - 'cell "字段血缘: dwd.dwd_inventory_fact.brand_name"'
+            - 'cell "dwd.dwd_inventory_fact.brand_name 库存快照事实层；库存贴源表关联商品维表补充品类和品牌。 转换类型: IDENTITY 表达式: p.brand_name 来源字段: dim.dim_product.brand_name"'
+          - row "0694f325-c829-d7d5-37d3-c37db75611d4 字段 nl2sql_test users created_at - - - nl2sql_test.users.created_at nl2sql_test.users.created_at date 注册日期" [ref=e313]:
+            - cell "0694f325-c829-d7d5-37d3-c37db75611d4" [ref=e314]
+            - cell "字段" [ref=e315]
+            - cell "nl2sql_test" [ref=e316]
+            - cell "users" [ref=e317]
+            - cell "created_at" [ref=e318]
+            - cell "-" [ref=e319]
+            - cell "-" [ref=e320]
+            - cell "-" [ref=e321]
+            - cell "nl2sql_test.users.created_at"
+            - cell "nl2sql_test.users.created_at date 注册日期"
+          - row "069ae318-622a-8e79-042d-b30bbcd99bfc 字段 dwb dwb_order_wide stat_date - - - dwb.dwb_order_wide.stat_date dwb.dwb_order_wide.stat_date date 下单日期" [ref=e322]:
+            - cell "069ae318-622a-8e79-042d-b30bbcd99bfc" [ref=e323]
+            - cell "字段" [ref=e324]
+            - cell "dwb" [ref=e325]
+            - cell "dwb_order_wide" [ref=e326]
+            - cell "stat_date" [ref=e327]
+            - cell "-" [ref=e328]
+            - cell "-" [ref=e329]
+            - cell "-" [ref=e330]
+            - cell "dwb.dwb_order_wide.stat_date"
+            - cell "dwb.dwb_order_wide.stat_date date 下单日期"
+          - 'row "08064dbc-7269-6a1c-cc53-569f9432738d 语义字段 ods ods_user_info user_level segment - - 用户分层: ods.ods_user_info.user_level 用户分层 segment ods.ods_user_info.user_level 会员等级" [ref=e331]':
+            - cell "08064dbc-7269-6a1c-cc53-569f9432738d" [ref=e332]
+            - cell "语义字段" [ref=e333]
+            - cell "ods" [ref=e334]
+            - cell "ods_user_info" [ref=e335]
+            - cell "user_level" [ref=e336]
+            - cell "segment" [ref=e337]
+            - cell "-" [ref=e338]
+            - cell "-" [ref=e339]
+            - 'cell "用户分层: ods.ods_user_info.user_level"'
+            - cell "用户分层 segment ods.ods_user_info.user_level 会员等级"
+          - 'row "08729423-c835-0002-67e8-a52576c557f6 语义字段 dwd dwd_behavior_fact brand_name brand - - 品牌: dwd.dwd_behavior_fact.brand_name 品牌 brand dwd.dwd_behavior_fact.brand_name 品牌" [ref=e340]':
+            - cell "08729423-c835-0002-67e8-a52576c557f6" [ref=e341]
+            - cell "语义字段" [ref=e342]
+            - cell "dwd" [ref=e343]
+            - cell "dwd_behavior_fact" [ref=e344]
+            - cell "brand_name" [ref=e345]
+            - cell "brand" [ref=e346]
+            - cell "-" [ref=e347]
+            - cell "-" [ref=e348]
+            - 'cell "品牌: dwd.dwd_behavior_fact.brand_name"'
+            - cell "品牌 brand dwd.dwd_behavior_fact.brand_name 品牌"
+          - row "0878c766-8a0d-71f6-fdf6-9620a97eeaad 字段 dws dws_marketing_daily spend_amount - - - dws.dws_marketing_daily.spend_amount dws.dws_marketing_daily.spend_amount decimal 投放花费" [ref=e349]:
+            - cell "0878c766-8a0d-71f6-fdf6-9620a97eeaad" [ref=e350]
+            - cell "字段" [ref=e351]
+            - cell "dws" [ref=e352]
+            - cell "dws_marketing_daily" [ref=e353]
+            - cell "spend_amount" [ref=e354]
+            - cell "-" [ref=e355]
+            - cell "-" [ref=e356]
+            - cell "-" [ref=e357]
+            - cell "dws.dws_marketing_daily.spend_amount"
+            - cell "dws.dws_marketing_daily.spend_amount decimal 投放花费"
+          - row "08d3403e-3e3a-2373-fa1f-e4643da03c3b 字段 dwd dwd_refund_fact refund_amount - - - dwd.dwd_refund_fact.refund_amount dwd.dwd_refund_fact.refund_amount decimal 退款金额" [ref=e358]:
+            - cell "08d3403e-3e3a-2373-fa1f-e4643da03c3b" [ref=e359]
+            - cell "字段" [ref=e360]
+            - cell "dwd" [ref=e361]
+            - cell "dwd_refund_fact" [ref=e362]
+            - cell "refund_amount" [ref=e363]
+            - cell "-" [ref=e364]
+            - cell "-" [ref=e365]
+            - cell "-" [ref=e366]
+            - cell "dwd.dwd_refund_fact.refund_amount"
+            - cell "dwd.dwd_refund_fact.refund_amount decimal 退款金额"
+          - row "08e6c497-06d4-6d48-d46d-6da58bfb7adf 字段 ads ads_dashboard_overview stat_date - - - ads.ads_dashboard_overview.stat_date ads.ads_dashboard_overview.stat_date date 统计日期" [ref=e367]:
+            - cell "08e6c497-06d4-6d48-d46d-6da58bfb7adf" [ref=e368]
+            - cell "字段" [ref=e369]
+            - cell "ads" [ref=e370]
+            - cell "ads_dashboard_overview" [ref=e371]
+            - cell "stat_date" [ref=e372]
+            - cell "-" [ref=e373]
+            - cell "-" [ref=e374]
+            - cell "-" [ref=e375]
+            - cell "ads.ads_dashboard_overview.stat_date"
+            - cell "ads.ads_dashboard_overview.stat_date date 统计日期"
+          - row "09854e25-367b-6788-afa9-e65708f2ee8b 表 ods ods_user_info - - - - ods.ods_user_info ods.ods_user_info user_id bigint 源系统用户ID user_name varchar 用户昵称 gender varchar 性别 birthday date 生日 register_time datetime 注册时间 register_channel varchar 注册渠道 province varchar 省份 city varchar 城市 user_level varchar 会员等级 is_member tinyint 是否会员 raw_status varchar 源系统状态 etl_time datetime 入湖时间" [ref=e376]:
+            - cell "09854e25-367b-6788-afa9-e65708f2ee8b" [ref=e377]
+            - cell "表" [ref=e378]
+            - cell "ods" [ref=e379]
+            - cell "ods_user_info" [ref=e380]
+            - cell "-" [ref=e381]
+            - cell "-" [ref=e382]
+            - cell "-" [ref=e383]
+            - cell "-" [ref=e384]
+            - cell "ods.ods_user_info"
+            - cell "ods.ods_user_info user_id bigint 源系统用户ID user_name varchar 用户昵称 gender varchar 性别 birthday date 生日 register_time datetime 注册时间 register_channel varchar 注册渠道 province varchar 省份 city varchar 城市 user_level varchar 会员等级 is_member tinyint 是否会员 raw_status varchar 源系统状态 etl_time datetime 入湖时间"
+          - row "09987a6f-c490-4858-5a9f-d5ac639e8213 字段 ads ads_dashboard_overview gmv - - - ads.ads_dashboard_overview.gmv ads.ads_dashboard_overview.gmv decimal GMV" [ref=e385]:
+            - cell "09987a6f-c490-4858-5a9f-d5ac639e8213" [ref=e386]
+            - cell "字段" [ref=e387]
+            - cell "ads" [ref=e388]
+            - cell "ads_dashboard_overview" [ref=e389]
+            - cell "gmv" [ref=e390]
+            - cell "-" [ref=e391]
+            - cell "-" [ref=e392]
+            - cell "-" [ref=e393]
+            - cell "ads.ads_dashboard_overview.gmv"
+            - cell "ads.ads_dashboard_overview.gmv decimal GMV"
+          - row "09a11e26-1038-490a-ffed-e08ecd38cf54 表 nl2sql_test products - - - - nl2sql_test.products nl2sql_test.products product_id bigint 商品ID product_name varchar 商品名称 category varchar 商品分类 price decimal 单价" [ref=e394]:
+            - cell "09a11e26-1038-490a-ffed-e08ecd38cf54" [ref=e395]
+            - cell "表" [ref=e396]
+            - cell "nl2sql_test" [ref=e397]
+            - cell "products" [ref=e398]
+            - cell "-" [ref=e399]
+            - cell "-" [ref=e400]
+            - cell "-" [ref=e401]
+            - cell "-" [ref=e402]
+            - cell "nl2sql_test.products"
+            - cell "nl2sql_test.products product_id bigint 商品ID product_name varchar 商品名称 category varchar 商品分类 price decimal 单价"
+          - row [ref=e403]:
+            - cell "09a7baa9-6ff4-2bd1-fa50-2b02fea181cb" [ref=e404]
+            - cell "血缘表" [ref=e405]
+            - cell "dwd" [ref=e406]
+            - cell "dwd_behavior_fact" [ref=e407]
+            - cell "-" [ref=e408]
+            - cell "-" [ref=e409]
+            - cell "build_dwd_behavior_fact" [ref=e410]
+            - cell "dwd" [ref=e411]
+            - 'cell "血缘: dwd.dwd_behavior_fact"'
+            - cell
+          - 'row "09a8096b-acae-686a-63ff-8a563b69e70b 字段血缘 dws dws_marketing_daily clicks - build_dws_marketing_daily dws 字段血缘: dws.dws_marketing_daily.clicks dws.dws_marketing_daily.clicks 营销活动日汇总；投放数据左连接同日同渠道订单 GMV 和购买用户数。 转换类型: AGGREGATION 表达式: SUM(m.clicks) 来源字段: ods.ods_marketing_spend.clicks 适用场景: 营销活动、投放渠道的曝光、点击、花费、GMV 和 ROI 分析。" [ref=e412]':
+            - cell "09a8096b-acae-686a-63ff-8a563b69e70b" [ref=e413]
+            - cell "字段血缘" [ref=e414]
+            - cell "dws" [ref=e415]
+            - cell "dws_marketing_daily" [ref=e416]
+            - cell "clicks" [ref=e417]
+            - cell "-" [ref=e418]
+            - cell "build_dws_marketing_daily" [ref=e419]
+            - cell "dws" [ref=e420]
+            - 'cell "字段血缘: dws.dws_marketing_daily.clicks"'
+            - 'cell "dws.dws_marketing_daily.clicks 营销活动日汇总；投放数据左连接同日同渠道订单 GMV 和购买用户数。 转换类型: AGGREGATION 表达式: SUM(m.clicks) 来源字段: ods.ods_marketing_spend.clicks 适用场景: 营销活动、投放渠道的曝光、点击、花费、GMV 和 ROI 分析。"'
+          - row "0a89a3dc-d26b-4b1b-f1da-1e106bf35f33 字段 dwb dwb_user_wide register_channel - - - dwb.dwb_user_wide.register_channel dwb.dwb_user_wide.register_channel varchar 注册渠道" [ref=e421]:
+            - cell "0a89a3dc-d26b-4b1b-f1da-1e106bf35f33" [ref=e422]
+            - cell "字段" [ref=e423]
+            - cell "dwb" [ref=e424]
+            - cell "dwb_user_wide" [ref=e425]
+            - cell "register_channel" [ref=e426]
+            - cell "-" [ref=e427]
+            - cell "-" [ref=e428]
+            - cell "-" [ref=e429]
+            - cell "dwb.dwb_user_wide.register_channel"
+            - cell "dwb.dwb_user_wide.register_channel varchar 注册渠道"
+          - row "0aac462e-eac1-a7c4-72c9-fcd318ac32b3 字段 ods ods_order_info order_id - - - ods.ods_order_info.order_id ods.ods_order_info.order_id bigint 订单ID" [ref=e430]:
+            - cell "0aac462e-eac1-a7c4-72c9-fcd318ac32b3" [ref=e431]
+            - cell "字段" [ref=e432]
+            - cell "ods" [ref=e433]
+            - cell "ods_order_info" [ref=e434]
+            - cell "order_id" [ref=e435]
+            - cell "-" [ref=e436]
+            - cell "-" [ref=e437]
+            - cell "-" [ref=e438]
+            - cell "ods.ods_order_info.order_id"
+            - cell "ods.ods_order_info.order_id bigint 订单ID"
+          - 'row "0add3cd3-a2b6-1295-d187-21ba910b63b4 字段血缘 dwd dwd_order_detail_fact order_id - build_dwd_order_detail_fact dwd 字段血缘: dwd.dwd_order_detail_fact.order_id dwd.dwd_order_detail_fact.order_id 订单明细事实层；订单明细关联订单主表和商品维表，并聚合明细退款金额。 转换类型: IDENTITY 表达式: d.order_id 来源字段: ods.ods_order_detail.order_id 适用场景: 需要商品、品类、品牌维度的明细 GMV、销量、退款金额。" [ref=e439]':
+            - cell "0add3cd3-a2b6-1295-d187-21ba910b63b4" [ref=e440]
+            - cell "字段血缘" [ref=e441]
+            - cell "dwd" [ref=e442]
+            - cell "dwd_order_detail_fact" [ref=e443]
+            - cell "order_id" [ref=e444]
+            - cell "-" [ref=e445]
+            - cell "build_dwd_order_detail_fact" [ref=e446]
+            - cell "dwd" [ref=e447]
+            - 'cell "字段血缘: dwd.dwd_order_detail_fact.order_id"'
+            - 'cell "dwd.dwd_order_detail_fact.order_id 订单明细事实层；订单明细关联订单主表和商品维表，并聚合明细退款金额。 转换类型: IDENTITY 表达式: d.order_id 来源字段: ods.ods_order_detail.order_id 适用场景: 需要商品、品类、品牌维度的明细 GMV、销量、退款金额。"'
+          - 'row "0afeac4b-33aa-51d5-9af3-8224268d771b 字段血缘 dwb dwb_product_wide category_l1 - build_dwb_product_wide dwb 字段血缘: dwb.dwb_product_wide.category_l1 dwb.dwb_product_wide.category_l1 商品宽表；商品维度关联订单明细、行为和库存，形成商品经营画像。 转换类型: IDENTITY 表达式: p.category_l1 来源字段: dim.dim_product.category_l1" [ref=e448]':
+            - cell "0afeac4b-33aa-51d5-9af3-8224268d771b" [ref=e449]
+            - cell "字段血缘" [ref=e450]
+            - cell "dwb" [ref=e451]
+            - cell "dwb_product_wide" [ref=e452]
+            - cell "category_l1" [ref=e453]
+            - cell "-" [ref=e454]
+            - cell "build_dwb_product_wide" [ref=e455]
+            - cell "dwb" [ref=e456]
+            - 'cell "字段血缘: dwb.dwb_product_wide.category_l1"'
+            - 'cell "dwb.dwb_product_wide.category_l1 商品宽表；商品维度关联订单明细、行为和库存，形成商品经营画像。 转换类型: IDENTITY 表达式: p.category_l1 来源字段: dim.dim_product.category_l1"'
+          - 'row "0b49942f-446a-21de-f946-4a7540ed1cae 语义字段 ads ads_product_topn brand_name brand - - 品牌: ads.ads_product_topn.brand_name 品牌 brand ads.ads_product_topn.brand_name 品牌" [ref=e457]':
+            - cell "0b49942f-446a-21de-f946-4a7540ed1cae" [ref=e458]
+            - cell "语义字段" [ref=e459]
+            - cell "ads" [ref=e460]
+            - cell "ads_product_topn" [ref=e461]
+            - cell "brand_name" [ref=e462]
+            - cell "brand" [ref=e463]
+            - cell "-" [ref=e464]
+            - cell "-" [ref=e465]
+            - 'cell "品牌: ads.ads_product_topn.brand_name"'
+            - cell "品牌 brand ads.ads_product_topn.brand_name 品牌"
+          - 'row "0d19ff17-ce4b-5249-429b-b3170e8b5526 字段血缘 dwd dwd_refund_fact refund_reason - build_dwd_refund_fact dwd 字段血缘: dwd.dwd_refund_fact.refund_reason dwd.dwd_refund_fact.refund_reason 退款流水清洗层，一行一笔退款。 转换类型: IDENTITY 表达式: refund_reason 来源字段: ods.ods_order_refund.refund_reason" [ref=e466]':
+            - cell "0d19ff17-ce4b-5249-429b-b3170e8b5526" [ref=e467]
+            - cell "字段血缘" [ref=e468]
+            - cell "dwd" [ref=e469]
+            - cell "dwd_refund_fact" [ref=e470]
+            - cell "refund_reason" [ref=e471]
+            - cell "-" [ref=e472]
+            - cell "build_dwd_refund_fact" [ref=e473]
+            - cell "dwd" [ref=e474]
+            - 'cell "字段血缘: dwd.dwd_refund_fact.refund_reason"'
+            - 'cell "dwd.dwd_refund_fact.refund_reason 退款流水清洗层，一行一笔退款。 转换类型: IDENTITY 表达式: refund_reason 来源字段: ods.ods_order_refund.refund_reason"'
+          - row "0d284f03-89d6-0e03-45cb-e389074a10ad 字段 dwd dwd_payment_fact pay_status - - - dwd.dwd_payment_fact.pay_status dwd.dwd_payment_fact.pay_status varchar 支付状态" [ref=e475]:
+            - cell "0d284f03-89d6-0e03-45cb-e389074a10ad" [ref=e476]
+            - cell "字段" [ref=e477]
+            - cell "dwd" [ref=e478]
+            - cell "dwd_payment_fact" [ref=e479]
+            - cell "pay_status" [ref=e480]
+            - cell "-" [ref=e481]
+            - cell "-" [ref=e482]
+            - cell "-" [ref=e483]
+            - cell "dwd.dwd_payment_fact.pay_status"
+            - cell "dwd.dwd_payment_fact.pay_status varchar 支付状态"
+          - 'row "0d326ba2-01bb-9157-d94a-6b473d78f7f4 字段血缘 ads ads_category_analysis item_qty - build_ads_category_analysis ads 字段血缘: ads.ads_category_analysis.item_qty ads.ads_category_analysis.item_qty 品类经营分析；跨日期汇总品类 GMV、销量和退款率。 转换类型: AGGREGATION 表达式: SUM(item_qty) 来源字段: dws.dws_order_category_daily.item_qty 适用场景: 无时间窗口的品类经营分析、品类退款率、品类 GMV 总览。" [ref=e484]':
+            - cell "0d326ba2-01bb-9157-d94a-6b473d78f7f4" [ref=e485]
+            - cell "字段血缘" [ref=e486]
+            - cell "ads" [ref=e487]
+            - cell "ads_category_analysis" [ref=e488]
+            - cell "item_qty" [ref=e489]
+            - cell "-" [ref=e490]
+            - cell "build_ads_category_analysis" [ref=e491]
+            - cell "ads" [ref=e492]
+            - 'cell "字段血缘: ads.ads_category_analysis.item_qty"'
+            - 'cell "ads.ads_category_analysis.item_qty 品类经营分析；跨日期汇总品类 GMV、销量和退款率。 转换类型: AGGREGATION 表达式: SUM(item_qty) 来源字段: dws.dws_order_category_daily.item_qty 适用场景: 无时间窗口的品类经营分析、品类退款率、品类 GMV 总览。"'
+          - row "0e101a2c-2812-cc10-71d3-97f367640d2c 字段 nl2sql_test orders user_id - - - nl2sql_test.orders.user_id nl2sql_test.orders.user_id bigint 用户ID" [ref=e493]:
+            - cell "0e101a2c-2812-cc10-71d3-97f367640d2c" [ref=e494]
+            - cell "字段" [ref=e495]
+            - cell "nl2sql_test" [ref=e496]
+            - cell "orders" [ref=e497]
+            - cell "user_id" [ref=e498]
+            - cell "-" [ref=e499]
+            - cell "-" [ref=e500]
+            - cell "-" [ref=e501]
+            - cell "nl2sql_test.orders.user_id"
+            - cell "nl2sql_test.orders.user_id bigint 用户ID"
+          - 'row "0e48c76d-7cf8-588c-7ea0-85ef60cd61a9 字段血缘 dwd dwd_order_detail_fact product_name - build_dwd_order_detail_fact dwd 字段血缘: dwd.dwd_order_detail_fact.product_name dwd.dwd_order_detail_fact.product_name 订单明细事实层；订单明细关联订单主表和商品维表，并聚合明细退款金额。 转换类型: IDENTITY 表达式: p.product_name 来源字段: dim.dim_product.product_name 适用场景: 需要商品、品类、品牌维度的明细 GMV、销量、退款金额。" [ref=e502]':
+            - cell "0e48c76d-7cf8-588c-7ea0-85ef60cd61a9" [ref=e503]
+            - cell "字段血缘" [ref=e504]
+            - cell "dwd" [ref=e505]
+            - cell "dwd_order_detail_fact" [ref=e506]
+            - cell "product_name" [ref=e507]
+            - cell "-" [ref=e508]
+            - cell "build_dwd_order_detail_fact" [ref=e509]
+            - cell "dwd" [ref=e510]
+            - 'cell "字段血缘: dwd.dwd_order_detail_fact.product_name"'
+            - 'cell "dwd.dwd_order_detail_fact.product_name 订单明细事实层；订单明细关联订单主表和商品维表，并聚合明细退款金额。 转换类型: IDENTITY 表达式: p.product_name 来源字段: dim.dim_product.product_name 适用场景: 需要商品、品类、品牌维度的明细 GMV、销量、退款金额。"'
+          - row "0e5d7bb0-c273-f916-618e-2448d8627f75 字段 dwb dwb_order_wide refund_amount - - - dwb.dwb_order_wide.refund_amount dwb.dwb_order_wide.refund_amount decimal 退款金额" [ref=e511]:
+            - cell "0e5d7bb0-c273-f916-618e-2448d8627f75" [ref=e512]
+            - cell "字段" [ref=e513]
+            - cell "dwb" [ref=e514]
+            - cell "dwb_order_wide" [ref=e515]
+            - cell "refund_amount" [ref=e516]
+            - cell "-" [ref=e517]
+            - cell "-" [ref=e518]
+            - cell "-" [ref=e519]
+            - cell "dwb.dwb_order_wide.refund_amount"
+            - cell "dwb.dwb_order_wide.refund_amount decimal 退款金额"
+          - 'row "0ec282d1-03f0-3d8e-0cee-d737165beba3 字段血缘 dws dws_user_channel_daily register_channel - build_dws_user_channel_daily dws 字段血缘: dws.dws_user_channel_daily.register_channel dws.dws_user_channel_daily.register_channel 用户注册渠道日汇总；日期与注册渠道底表，汇总新增、活跃、购买用户和 GMV。 注册渠道维度，来自用户维表的去重注册渠道集合。 转换类型: IDENTITY 表达式: DISTINCT dim.dim_user.register_channel 来源字段: dim.dim_user.register_channel 适用场景: 按注册渠道分析新增、活跃、购买用户和 GMV。" [ref=e520]':
+            - cell "0ec282d1-03f0-3d8e-0cee-d737165beba3" [ref=e521]
+            - cell "字段血缘" [ref=e522]
+            - cell "dws" [ref=e523]
+            - cell "dws_user_channel_daily" [ref=e524]
+            - cell "register_channel" [ref=e525]
+            - cell "-" [ref=e526]
+            - cell "build_dws_user_channel_daily" [ref=e527]
+            - cell "dws" [ref=e528]
+            - 'cell "字段血缘: dws.dws_user_channel_daily.register_channel"'
+            - 'cell "dws.dws_user_channel_daily.register_channel 用户注册渠道日汇总；日期与注册渠道底表，汇总新增、活跃、购买用户和 GMV。 注册渠道维度，来自用户维表的去重注册渠道集合。 转换类型: IDENTITY 表达式: DISTINCT dim.dim_user.register_channel 来源字段: dim.dim_user.register_channel 适用场景: 按注册渠道分析新增、活跃、购买用户和 GMV。"'
+          - row "0ee06d2e-45c8-cc4e-a611-d3a9b744bcd3 字段 dwb dwb_order_wide primary_category_l1 - - - dwb.dwb_order_wide.primary_category_l1 dwb.dwb_order_wide.primary_category_l1 varchar 主品类" [ref=e529]:
+            - cell "0ee06d2e-45c8-cc4e-a611-d3a9b744bcd3" [ref=e530]
+            - cell "字段" [ref=e531]
+            - cell "dwb" [ref=e532]
+            - cell "dwb_order_wide" [ref=e533]
+            - cell "primary_category_l1" [ref=e534]
+            - cell "-" [ref=e535]
+            - cell "-" [ref=e536]
+            - cell "-" [ref=e537]
+            - cell "dwb.dwb_order_wide.primary_category_l1"
+            - cell "dwb.dwb_order_wide.primary_category_l1 varchar 主品类"
+          - row "0f1cc338-8aa9-8b9a-2b34-bf62c2535f59 字段 dwd dwd_payment_fact pay_amount - - - dwd.dwd_payment_fact.pay_amount dwd.dwd_payment_fact.pay_amount decimal 支付金额" [ref=e538]:
+            - cell "0f1cc338-8aa9-8b9a-2b34-bf62c2535f59" [ref=e539]
+            - cell "字段" [ref=e540]
+            - cell "dwd" [ref=e541]
+            - cell "dwd_payment_fact" [ref=e542]
+            - cell "pay_amount" [ref=e543]
+            - cell "-" [ref=e544]
+            - cell "-" [ref=e545]
+            - cell "-" [ref=e546]
+            - cell "dwd.dwd_payment_fact.pay_amount"
+            - cell "dwd.dwd_payment_fact.pay_amount decimal 支付金额"
+          - row "0f708dbd-8db4-02f6-0f0c-203ed4cb1a01 字段 dwd dwd_order_fact actual_amount - - - dwd.dwd_order_fact.actual_amount dwd.dwd_order_fact.actual_amount decimal 订单实付金额" [ref=e547]:
+            - cell "0f708dbd-8db4-02f6-0f0c-203ed4cb1a01" [ref=e548]
+            - cell "字段" [ref=e549]
+            - cell "dwd" [ref=e550]
+            - cell "dwd_order_fact" [ref=e551]
+            - cell "actual_amount" [ref=e552]
+            - cell "-" [ref=e553]
+            - cell "-" [ref=e554]
+            - cell "-" [ref=e555]
+            - cell "dwd.dwd_order_fact.actual_amount"
+            - cell "dwd.dwd_order_fact.actual_amount decimal 订单实付金额"
+          - 'row "0ff513ef-397c-1559-6a96-767ca0da3ce3 语义字段 dwb dwb_order_wide channel_name order_channel - - 下单渠道: dwb.dwb_order_wide.channel_name 下单渠道 order_channel dwb.dwb_order_wide.channel_name 下单渠道" [ref=e556]':
+            - cell "0ff513ef-397c-1559-6a96-767ca0da3ce3" [ref=e557]
+            - cell "语义字段" [ref=e558]
+            - cell "dwb" [ref=e559]
+            - cell "dwb_order_wide" [ref=e560]
+            - cell "channel_name" [ref=e561]
+            - cell "order_channel" [ref=e562]
+            - cell "-" [ref=e563]
+            - cell "-" [ref=e564]
+            - 'cell "下单渠道: dwb.dwb_order_wide.channel_name"'
+            - cell "下单渠道 order_channel dwb.dwb_order_wide.channel_name 下单渠道"
+          - row "10199620-6e16-b53a-7550-ce1e50dad3f6 字段 ods ods_marketing_spend clicks - - - ods.ods_marketing_spend.clicks ods.ods_marketing_spend.clicks bigint 点击次数" [ref=e565]:
+            - cell "10199620-6e16-b53a-7550-ce1e50dad3f6" [ref=e566]
+            - cell "字段" [ref=e567]
+            - cell "ods" [ref=e568]
+            - cell "ods_marketing_spend" [ref=e569]
+            - cell "clicks" [ref=e570]
+            - cell "-" [ref=e571]
+            - cell "-" [ref=e572]
+            - cell "-" [ref=e573]
+            - cell "ods.ods_marketing_spend.clicks"
+            - cell "ods.ods_marketing_spend.clicks bigint 点击次数"

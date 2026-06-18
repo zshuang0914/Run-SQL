@@ -1,0 +1,71 @@
+- main [ref=e25]:
+  - complementary [ref=e26]:
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - img [ref=e29]
+        - generic [ref=e33]: Run SQL Knowledge
+      - navigation [ref=e34]:
+        - button "知识库" [ref=e35]:
+          - img [ref=e36]
+          - text: 知识库
+        - button "Trace" [ref=e40]:
+          - img [ref=e41]
+          - text: Trace
+        - button "记忆治理" [active] [ref=e43]:
+          - img [ref=e44]
+          - text: 记忆治理
+        - link "返回 Run SQL" [ref=e45] [cursor=pointer]:
+          - /url: http://127.0.0.1:5173
+        - link "Qdrant Console" [ref=e46] [cursor=pointer]:
+          - /url: http://127.0.0.1:6333/dashboard
+    - generic [ref=e47]:
+      - strong [ref=e48]: Run SQL Owner
+      - generic [ref=e49]: Owner
+      - button "退出" [ref=e50]:
+        - img [ref=e51]
+        - text: 退出
+  - generic [ref=e54]:
+    - generic [ref=e576]:
+      - generic [ref=e577]:
+        - heading "记忆治理" [level=1] [ref=e578]
+        - paragraph [ref=e579]: 查看 verified query 的自动评估、风险等级和召回资格，人工处理待复核记忆。
+      - button "刷新记忆" [ref=e580]:
+        - img [ref=e581]
+        - text: 刷新记忆
+    - generic [ref=e586]:
+      - generic [ref=e587]:
+        - generic [ref=e588]: Store
+        - strong [ref=e589]: postgres
+      - generic [ref=e590]:
+        - generic [ref=e591]: Total
+        - strong [ref=e592]: "1"
+      - generic [ref=e593]:
+        - generic [ref=e594]: Verified
+        - strong [ref=e595]: "1"
+      - generic [ref=e596]:
+        - generic [ref=e597]: Approved
+        - strong [ref=e598]: "0"
+      - generic [ref=e599]:
+        - generic [ref=e600]: Evaluated
+        - strong [ref=e601]: "0"
+      - generic [ref=e602]:
+        - generic [ref=e603]: Rejected
+        - strong [ref=e604]: "0"
+    - generic [ref=e605]:
+      - generic [ref=e606]:
+        - text: 状态
+        - combobox "状态" [ref=e607]:
+          - option "全部"
+          - option "candidate"
+          - option "evaluated" [selected]
+          - option "approved"
+          - option "rejected"
+          - option "deprecated"
+      - generic [ref=e608]: 当前筛选没有记忆
+    - generic [ref=e609]:
+      - generic [ref=e610]:
+        - img [ref=e611]
+        - generic [ref=e612]: 没有匹配的记忆。
+      - generic [ref=e614]:
+        - img [ref=e615]
+        - generic [ref=e616]: 选择一条记忆查看评估详情。

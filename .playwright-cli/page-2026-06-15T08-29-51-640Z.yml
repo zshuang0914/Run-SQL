@@ -1,0 +1,131 @@
+- main [ref=e25]:
+  - complementary [ref=e26]:
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - img [ref=e29]
+        - generic [ref=e33]: Run SQL Knowledge
+      - navigation [ref=e34]:
+        - button "知识库" [ref=e35]:
+          - img [ref=e36]
+          - text: 知识库
+        - button "Trace" [ref=e40]:
+          - img [ref=e41]
+          - text: Trace
+        - button "记忆治理" [active] [ref=e43]:
+          - img [ref=e44]
+          - text: 记忆治理
+        - link "返回 Run SQL" [ref=e45] [cursor=pointer]:
+          - /url: http://127.0.0.1:5173
+        - link "Qdrant Console" [ref=e46] [cursor=pointer]:
+          - /url: http://127.0.0.1:6333/dashboard
+    - generic [ref=e47]:
+      - strong [ref=e48]: Run SQL Owner
+      - generic [ref=e49]: Owner
+      - button "退出" [ref=e50]:
+        - img [ref=e51]
+        - text: 退出
+  - generic [ref=e54]:
+    - generic [ref=e576]:
+      - generic [ref=e577]:
+        - heading "记忆治理" [level=1] [ref=e578]
+        - paragraph [ref=e579]: 查看 verified query 的自动评估、风险等级和召回资格，人工处理待复核记忆。
+      - button "刷新记忆" [ref=e580]:
+        - img [ref=e581]
+        - text: 刷新记忆
+    - generic [ref=e586]:
+      - generic [ref=e587]:
+        - generic [ref=e588]: Store
+        - strong [ref=e589]: postgres
+      - generic [ref=e590]:
+        - generic [ref=e591]: Total
+        - strong [ref=e592]: "1"
+      - generic [ref=e593]:
+        - generic [ref=e594]: Verified
+        - strong [ref=e595]: "1"
+      - generic [ref=e596]:
+        - generic [ref=e597]: Approved
+        - strong [ref=e598]: "0"
+      - generic [ref=e599]:
+        - generic [ref=e600]: Evaluated
+        - strong [ref=e601]: "0"
+      - generic [ref=e602]:
+        - generic [ref=e603]: Rejected
+        - strong [ref=e604]: "0"
+    - generic [ref=e605]:
+      - generic [ref=e606]:
+        - text: 状态
+        - combobox "状态" [ref=e607]:
+          - option "全部" [selected]
+          - option "candidate"
+          - option "evaluated"
+          - option "approved"
+          - option "rejected"
+          - option "deprecated"
+      - generic [ref=e608]: 当前列表 1 条
+    - generic [ref=e609]:
+      - button "最近N天每天GMV趋势 candidate high 06/15 15:37:56 · used 0" [ref=e611]:
+        - generic [ref=e612]: 最近N天每天GMV趋势
+        - generic [ref=e613]:
+          - generic [ref=e614]: candidate
+          - generic [ref=e615]: high
+        - generic [ref=e616]: 06/15 15:37:56 · used 0
+      - generic [ref=e617]:
+        - generic [ref=e618]:
+          - generic [ref=e619]:
+            - generic [ref=e620]:
+              - generic [ref=e621]: candidate
+              - generic [ref=e622]: high
+              - generic [ref=e623]: 需治理
+            - heading "最近N天每天GMV趋势" [level=2] [ref=e624]
+            - paragraph [ref=e625]: 最近30天每天GMV趋势
+          - generic [ref=e626]:
+            - button "批准" [ref=e627]:
+              - img [ref=e628]
+              - text: 批准
+            - button "拒绝" [ref=e631]:
+              - img [ref=e632]
+              - text: 拒绝
+            - button "废弃" [disabled] [ref=e636]
+        - generic [ref=e637]:
+          - generic [ref=e638]:
+            - generic [ref=e639]: Metric
+            - strong [ref=e640]: gmv
+          - generic [ref=e641]:
+            - generic [ref=e642]: Intent
+            - strong [ref=e643]: daily_gmv_trend
+          - generic [ref=e644]:
+            - generic [ref=e645]: Fingerprint
+            - strong [ref=e646]: "-"
+          - generic [ref=e647]:
+            - generic [ref=e648]: Use Count
+            - strong [ref=e649]: "0"
+        - generic [ref=e650]:
+          - heading "自动评估" [level=3] [ref=e651]
+          - generic [ref=e652]:
+            - strong [ref=e653]: 未评估
+            - generic [ref=e654]: 未记录评估时间
+          - paragraph [ref=e655]: 暂无自动评估 checks。
+          - paragraph [ref=e656]: 没有失败项或 warning。
+        - generic [ref=e657]:
+          - heading "表和字段" [level=3] [ref=e658]
+          - generic [ref=e659]:
+            - strong [ref=e660]: Tables
+            - generic [ref=e662]: dws.dws_order_daily
+          - generic [ref=e663]:
+            - strong [ref=e664]: Columns
+            - emphasis [ref=e666]: "-"
+          - generic [ref=e667]:
+            - strong [ref=e668]: Dimensions
+            - emphasis [ref=e670]: "-"
+        - generic [ref=e671]:
+          - heading "SQL" [level=3] [ref=e672]
+          - generic [ref=e673]: SELECT stat_date, SUM(actual_amount) AS gmv FROM dws.dws_order_daily WHERE stat_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY stat_date ORDER BY stat_date ASC
+        - generic [ref=e674]:
+          - group [ref=e675]:
+            - generic "SQL Critic" [ref=e676] [cursor=pointer]
+          - group [ref=e677]:
+            - generic "Schema Validation" [ref=e678] [cursor=pointer]
+          - group [ref=e679]:
+            - generic "Execution" [ref=e680] [cursor=pointer]
+          - group [ref=e681]:
+            - generic "Source" [ref=e682] [cursor=pointer]

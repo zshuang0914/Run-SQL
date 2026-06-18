@@ -248,6 +248,10 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       .filter(Boolean)
       .sort((a, b) => b.score - a.score);
     const best = candidates[0];
+    if ((!best || best.score < 25) && intent.dimension?.kind === "payment_channel") {
+      const joinPlan = choosePaymentChannelRefundRateJoinPlan(intent);
+      if (joinPlan) return joinPlan;
+    }
     if (!best || best.score < 25) return null;
 
     const includeDate = best.dateColumn && (intent.grain === "daily" || intent.grain === "daily_dimension");
@@ -323,6 +327,124 @@ export function createPlanner({ catalog = { tables: [] }, getCatalog = () => cat
       sql,
       explanation: `识别为${basisLabel}${grainLabel}分析，优先使用 ${best.table.schema_name}.${best.table.table_name}，按 ${formula} 计算退款率${timeWindow}。`,
       warnings: ["已使用内置语义 planner 生成 SQL，避免混淆金额退款率和订单退款率，也避免直接汇总预计算退款率。"]
+    };
+  }
+
+  function choosePaymentChannelRefundRateJoinPlan(intent) {
+    const paymentDimension = { kind: "payment_channel", label: "支付渠道" };
+    const paymentCandidates = getCatalog().tables
+      .map((table) => {
+        const dimensionColumn = chooseDimensionColumn(table.columns, paymentDimension);
+        const joinColumn = chooseOrderIdColumn(table.columns);
+        if (!dimensionColumn || !joinColumn) return null;
+        const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
+        const doc = tableDocumentForScore(table).toLowerCase();
+        let score = 0;
+        if (table.schema_name === "dwd") score += 80;
+        if (table.schema_name === "ods") score += 45;
+        if (/payment|pay|支付/.test(name)) score += 100;
+        if (/payment|pay|支付渠道|支付方式/.test(doc)) score += 70;
+        if (dimensionColumn.name === "pay_channel") score += 60;
+        return { table, dimensionColumn: dimensionColumn.name, joinColumn: joinColumn.name, score };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+
+    const factCandidates = getCatalog().tables
+      .map((table) => {
+        const joinColumn = chooseOrderIdColumn(table.columns);
+        const dateColumn = chooseDateColumn(table.columns);
+        if (!joinColumn || (intent.days && !dateColumn)) return null;
+        const name = `${table.schema_name}.${table.table_name}`.toLowerCase();
+        const doc = tableDocumentForScore(table).toLowerCase();
+
+        if (intent.basis === "order") {
+          const numerator = chooseRefundOrderNumeratorColumn(table.columns);
+          const denominator = chooseRefundOrderDenominatorColumn(table.columns, numerator);
+          if (!numerator || !denominator) return null;
+          let score = 0;
+          if (table.schema_name === "dwd") score += 85;
+          if (name.includes("order_fact")) score += 120;
+          if (/退款|refund|is_refunded/.test(doc)) score += 70;
+          return { table, joinColumn: joinColumn.name, dateColumn: dateColumn?.name ?? null, numerator, denominator, score };
+        }
+
+        const refundAmountColumn = chooseRefundAmountColumn(table.columns);
+        const denominatorColumn = chooseRefundAmountDenominatorColumn(table.columns);
+        if (!refundAmountColumn || !denominatorColumn) return null;
+        let score = 0;
+        if (table.schema_name === "dwd") score += 85;
+        if (name.includes("order_fact")) score += 120;
+        if (/退款|refund/.test(doc)) score += 70;
+        if (/actual_amount|order_amount|实付|订单金额/.test(doc)) score += 45;
+        return {
+          table,
+          joinColumn: joinColumn.name,
+          dateColumn: dateColumn?.name ?? null,
+          refundAmountColumn: refundAmountColumn.name,
+          denominatorColumn: denominatorColumn.name,
+          score
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+
+    const payment = paymentCandidates[0];
+    const fact = factCandidates[0];
+    if (!payment || !fact || payment.score < 40 || fact.score < 40) return null;
+
+    const includeDate = fact.dateColumn && (intent.grain === "daily" || intent.grain === "daily_dimension");
+    const selectColumns = [];
+    const groupColumns = [];
+    if (includeDate) {
+      selectColumns.push(`o.\`${fact.dateColumn}\` AS stat_date`);
+      groupColumns.push("stat_date");
+    }
+    selectColumns.push(`p.\`${payment.dimensionColumn}\``);
+    groupColumns.push(`p.\`${payment.dimensionColumn}\``);
+
+    if (intent.basis === "order") {
+      const numeratorExpr = renderAliasedRefundOrderNumerator(fact.numerator, fact.denominator, "o");
+      const denominatorExpr = renderAliasedRefundOrderDenominator(fact.denominator, "o");
+      selectColumns.push(`${numeratorExpr} AS refunded_orders`);
+      selectColumns.push(`${denominatorExpr} AS total_orders`);
+      selectColumns.push(`CASE WHEN ${denominatorExpr} = 0 THEN 0 ELSE ${numeratorExpr} / ${denominatorExpr} END AS refund_rate`);
+    } else {
+      selectColumns.push(`SUM(o.\`${fact.refundAmountColumn}\`) AS refund_amount`);
+      selectColumns.push(`SUM(o.\`${fact.denominatorColumn}\`) AS refund_base_amount`);
+      selectColumns.push(
+        `CASE WHEN SUM(o.\`${fact.denominatorColumn}\`) = 0 THEN 0 ELSE SUM(o.\`${fact.refundAmountColumn}\`) / SUM(o.\`${fact.denominatorColumn}\`) END AS refund_rate`
+      );
+    }
+
+    const whereClause =
+      intent.days && fact.dateColumn
+        ? [`WHERE o.\`${fact.dateColumn}\` BETWEEN DATE_SUB('${intent.referenceDate}', INTERVAL ${Math.max(0, intent.days - 1)} DAY) AND '${intent.referenceDate}'`]
+        : [];
+    const orderClause =
+      intent.grain === "daily_dimension"
+        ? "ORDER BY stat_date, refund_rate DESC"
+        : intent.grain === "daily"
+        ? "ORDER BY stat_date"
+        : "ORDER BY refund_rate DESC";
+    const limit = intent.grain === "daily_dimension" ? 200 : intent.grain === "daily" ? 100 : 50;
+    const sql = [
+      `SELECT ${selectColumns.join(", ")}`,
+      `FROM \`${payment.table.schema_name}\`.\`${payment.table.table_name}\` p`,
+      `JOIN \`${fact.table.schema_name}\`.\`${fact.table.table_name}\` o ON p.\`${payment.joinColumn}\` = o.\`${fact.joinColumn}\``,
+      ...whereClause,
+      `GROUP BY ${groupColumns.join(", ")}`,
+      orderClause,
+      `LIMIT ${limit}`
+    ].join("\n");
+
+    const basisLabel = intent.basis === "order" ? "订单退款率" : "金额退款率";
+    const timeWindow = intent.days && fact.dateColumn ? `，时间窗口最近 ${intent.days} 天（截至 ${intent.referenceDate}），日期字段 ${fact.table.table_name}.${fact.dateColumn}` : "";
+    return {
+      kind: "refund_rate",
+      sql,
+      explanation: `识别为按支付渠道计算${basisLabel}，使用 ${payment.table.schema_name}.${payment.table.table_name}.${payment.dimensionColumn} 关联 ${fact.table.schema_name}.${fact.table.table_name} 计算${timeWindow}。`,
+      warnings: ["已使用支付渠道语义约束，支付渠道必须来自支付事实字段，不能用下单渠道或投放渠道代替。"]
     };
   }
 
@@ -606,6 +728,9 @@ function detectRefundRateBasis(question) {
 }
 
 function detectBreakdownDimension(question) {
+  if (/支付渠道|支付方式|支付通道|收款渠道|pay[_\s-]*channel|payment[_\s-]*(?:channel|method|type)/i.test(question)) {
+    return { kind: "payment_channel", label: "支付渠道" };
+  }
   if (/渠道|channel/i.test(question)) return { kind: "channel", label: "渠道" };
   if (/品类|类目|分类|category/i.test(question)) return { kind: "category", label: "品类" };
   if (/品牌|brand/i.test(question)) return { kind: "brand", label: "品牌" };
@@ -784,6 +909,7 @@ export function chooseDimensionColumn(columns, dimension) {
   if (!dimension) return null;
   if (dimension.kind === "category") return chooseCategoryColumn(columns);
   const hintsByKind = {
+    payment_channel: [/pay_?channel|payment_?channel|pay_?type|payment_?method/i, /支付渠道|支付方式|支付通道|收款渠道/],
     channel: [/channel/i, /渠道|来源/],
     brand: [/brand/i, /品牌/],
     city: [/city/i, /城市/],
@@ -809,6 +935,9 @@ export function chooseDimensionColumn(columns, dimension) {
         if (name === `${dimension.kind}_name` || name === dimension.kind) {
           score += 20;
           matchedDimension = true;
+        }
+        if (dimension.kind === "payment_channel" && /channel_name|order_channel|marketing_channel|traffic_channel/.test(name)) {
+          score -= 80;
         }
         if (!matchedDimension) return { column, score: 0 };
         if (column.sample_values?.length) score += 4;
@@ -1084,6 +1213,22 @@ export function chooseRefundOrderDenominatorColumn(columns, numerator) {
   return best ? { name: best.column.name, mode: best.mode } : null;
 }
 
+function chooseOrderIdColumn(columns) {
+  return (
+    columns
+      .map((column) => {
+        const text = `${column.name} ${column.comment ?? ""}`.toLowerCase();
+        let score = 0;
+        if (column.name === "order_id") score += 90;
+        if (/order_?id|订单id|订单ID/i.test(text)) score += 45;
+        if (/detail|明细|refund|payment|支付流水|退款单/.test(text)) score -= 15;
+        return { column, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)[0]?.column ?? null
+  );
+}
+
 function renderRefundOrderNumerator(numerator, denominator) {
   if (denominator?.mode === "distinct_id") {
     if (numerator.mode === "flag") {
@@ -1098,6 +1243,22 @@ function renderRefundOrderNumerator(numerator, denominator) {
 function renderRefundOrderDenominator(denominator) {
   if (denominator.mode === "distinct_id") return `COUNT(DISTINCT \`${denominator.name}\`)`;
   return `SUM(\`${denominator.name}\`)`;
+}
+
+function renderAliasedRefundOrderNumerator(numerator, denominator, alias) {
+  if (denominator?.mode === "distinct_id") {
+    if (numerator.mode === "flag") {
+      return `COUNT(DISTINCT CASE WHEN ${alias}.\`${numerator.name}\` = 1 THEN ${alias}.\`${denominator.name}\` END)`;
+    }
+    return `COUNT(DISTINCT CASE WHEN ${alias}.\`${numerator.name}\` > 0 THEN ${alias}.\`${denominator.name}\` END)`;
+  }
+  if (numerator.mode === "flag") return `SUM(CASE WHEN ${alias}.\`${numerator.name}\` = 1 THEN 1 ELSE 0 END)`;
+  return `SUM(${alias}.\`${numerator.name}\`)`;
+}
+
+function renderAliasedRefundOrderDenominator(denominator, alias) {
+  if (denominator.mode === "distinct_id") return `COUNT(DISTINCT ${alias}.\`${denominator.name}\`)`;
+  return `SUM(${alias}.\`${denominator.name}\`)`;
 }
 
 export function chooseDateColumn(columns) {

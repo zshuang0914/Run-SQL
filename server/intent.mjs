@@ -21,5 +21,5 @@ export function classifyUserIntentFallback(question) {
     return { action: "data_query" };
   }
 
-  return { action: "chat", answer: "我可以陪你聊，也可以帮你查数据。你要是想分析数据，直接说清楚指标、时间范围和维度就行。" };
+  return { action: "chat", answer: "我在。你想聊点什么？" };
 }

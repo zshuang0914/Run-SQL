@@ -129,6 +129,7 @@ const SQL_BUILTIN_FUNCTIONS = new Set([
   "min",
   "month",
   "now",
+  "nullif",
   "round",
   "sum",
   "upper",
@@ -207,23 +208,24 @@ export function validateSqlAgainstCatalog(sql, catalog = { tables: [] }) {
 
   const masked = maskSqlLiterals(normalized);
   const cteNames = collectCteNames(masked);
-  const { tableRefs, errors: tableErrors } = collectTableReferences(masked, catalogIndex, cteNames);
+  const virtualTableNames = new Set([...cteNames, ...collectDerivedTableAliases(masked)]);
+  const { tableRefs, errors: tableErrors } = collectTableReferences(masked, catalogIndex, virtualTableNames);
   if (tableErrors.length) {
     return {
       ok: false,
       reason: tableErrors[0],
       checked: true,
-      references: { tables: tableRefs.map((ref) => ref.label), columns: [] }
+      references: { tables: referenceTableLabels(tableRefs), columns: [] }
     };
   }
 
-  const columnErrors = collectColumnReferenceErrors(masked, tableRefs, catalogIndex, cteNames);
+  const columnErrors = collectColumnReferenceErrors(masked, tableRefs, catalogIndex, virtualTableNames);
   if (columnErrors.length) {
     return {
       ok: false,
       reason: columnErrors[0],
       checked: true,
-      references: { tables: tableRefs.map((ref) => ref.label), columns: [] }
+      references: { tables: referenceTableLabels(tableRefs), columns: [] }
     };
   }
 
@@ -232,10 +234,14 @@ export function validateSqlAgainstCatalog(sql, catalog = { tables: [] }) {
     reason: "",
     checked: true,
     references: {
-      tables: tableRefs.map((ref) => ref.label),
+      tables: referenceTableLabels(tableRefs),
       columns: []
     }
   };
+}
+
+function referenceTableLabels(tableRefs) {
+  return dedupe(tableRefs.filter((ref) => ref.type === "catalog").map((ref) => ref.label));
 }
 
 function buildCatalogIndex(catalog) {
@@ -261,6 +267,19 @@ function collectCteNames(sql) {
     if (name) names.add(name);
   }
   return names;
+}
+
+function collectDerivedTableAliases(sql) {
+  const aliases = new Set();
+  const pattern = new RegExp(
+    `\\)\\s+(?:as\\s+)?(${SQL_IDENTIFIER_PATTERN})(?=\\s*(?:on|where|group|having|order|limit|join|left|right|inner|full|cross|$))`,
+    "gi"
+  );
+  for (const match of sql.matchAll(pattern)) {
+    const alias = normalizeIdentifierParts(match[1])[0];
+    if (alias && !SQL_RESERVED_WORDS.has(alias)) aliases.add(alias);
+  }
+  return aliases;
 }
 
 function collectTableReferences(sql, catalogIndex, cteNames) {
@@ -336,6 +355,7 @@ function collectColumnReferenceErrors(sql, tableRefs, catalogIndex, cteNames) {
     if (parts.length === 2) {
       const [qualifier, columnName] = parts;
       if (cteNames.has(qualifier)) continue;
+      if (tableRefs.some((ref) => ref.type === "cte" && ref.alias === qualifier)) continue;
       const table = aliasMap.get(qualifier);
       if (!table) {
         errors.push(`SQL 引用了未知表别名或表名: ${qualifier}`);
@@ -387,11 +407,12 @@ function collectUnqualifiedColumnErrors(sql, tableRefs, cteNames) {
   const candidateSql = sql
     .replace(SQL_TABLE_REFERENCE_PATTERN, " ")
     .replace(SQL_QUALIFIED_IDENTIFIER_PATTERN, " ");
-  const tokens = candidateSql.match(/\b[A-Za-z_][\w$]*\b/g) ?? [];
   const errors = [];
-  for (const token of tokens) {
+  for (const match of candidateSql.matchAll(/\b[A-Za-z_][\w$]*\b/g)) {
+    const token = match[0];
     const normalized = normalizeIdentifier(token);
     if (excluded.has(normalized)) continue;
+    if (isFunctionCallToken(candidateSql, match.index + token.length)) continue;
     if (/^\d+$/.test(normalized)) continue;
     const exists = catalogRefs.some((ref) => catalogTableHasColumn(ref.table, normalized));
     if (!exists) {
@@ -403,6 +424,10 @@ function collectUnqualifiedColumnErrors(sql, tableRefs, cteNames) {
     }
   }
   return errors;
+}
+
+function isFunctionCallToken(sql, tokenEndIndex) {
+  return /^\s*\(/.test(sql.slice(tokenEndIndex));
 }
 
 function collectSelectAliases(sql) {
